@@ -103,7 +103,7 @@ namespace {
             "Last tracked level: {}\n\n"
             "Attempts: {}\nDeaths: {}\nCompletions: {}\n"
             "Best progress before a recorded death: {}%\n\n"
-            "Practice attempts: {}\nPractice deaths: {}\n\n"
+            "Practice level entries: {}\nPractice deaths: {}\n\n"
             "Deaths by mode:\nCube: {}  Ship: {}  Ball: {}  UFO: {}\n"
             "Wave: {}  Robot: {}  Spider: {}  Swing: {}\n\n"
             "Data is stored locally on this device.",
