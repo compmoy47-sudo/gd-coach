@@ -5,7 +5,7 @@ GD Coach is a Windows Geode mod that records local Geometry Dash session statist
 ## Current implementation (v0.2.0)
 
 - Tracks normal-mode attempts, deaths and level completions per level.
-- Tracks practice attempts and deaths separately (configurable).
+- Tracks practice level entries and deaths separately (configurable).
 - Records the best progress percentage reached before a normal-mode death.
 - Counts normal-mode deaths separately for Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing.
 - Persists statistics through Geode's local saved-value storage.
@@ -16,7 +16,7 @@ GD Coach is a Windows Geode mod that records local Geometry Dash session statist
 
 - F6 — open the GD Coach session summary (change the key in Geode mod settings).
 - Track gameplay sessions — master switch for collection.
-- Track practice mode separately — include practice data in its own counters.
+- Track practice mode separately — include practice data in its own counters. The practice entry counter increments once when a level is entered in practice mode; checkpoint retries are not counted as separate entries.
 
 ## Privacy and accuracy
 
