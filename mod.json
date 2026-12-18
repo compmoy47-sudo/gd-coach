@@ -5,9 +5,9 @@
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "developer": "compmoy47-sudo",
-  "description": "A local Geometry Dash skill coach with session statistics and evidence-based analysis.",
+  "description": "A local Geometry Dash skill coach with per-level session statistics.",
   "tags": ["utility", "offline"],
   "links": {
     "source": "https://github.com/compmoy47-sudo/gd-coach"
@@ -16,15 +16,22 @@
     "open-menu": {
       "type": "keybind",
       "name": "Open GD Coach",
-      "description": "Toggle the GD Coach window.",
+      "description": "Open the session statistics window.",
       "default": "F6",
       "category": "universal"
     },
     "track-sessions": {
       "type": "bool",
       "name": "Track gameplay sessions",
-      "description": "Save local attempt and progress statistics.",
+      "description": "Save local attempt, death and completion statistics.",
       "default": true
+    },
+    "track-practice": {
+      "type": "bool",
+      "name": "Track practice mode separately",
+      "description": "Count practice attempts and deaths separately from normal attempts.",
+      "default": true,
+      "enable-if": "track-sessions"
     }
   }
 }
