@@ -16,6 +16,14 @@ namespace {
         int64_t bestDeathPercent = 0;
         int64_t practiceAttempts = 0;
         int64_t practiceDeaths = 0;
+        int64_t cubeDeaths = 0;
+        int64_t shipDeaths = 0;
+        int64_t ballDeaths = 0;
+        int64_t ufoDeaths = 0;
+        int64_t waveDeaths = 0;
+        int64_t robotDeaths = 0;
+        int64_t spiderDeaths = 0;
+        int64_t swingDeaths = 0;
     };
 
     std::string makeLevelKey(GJGameLevel* level) {
@@ -35,6 +43,14 @@ namespace {
         stats.bestDeathPercent = mod->getSavedValue<int64_t>(prefix + "best-death", 0);
         stats.practiceAttempts = mod->getSavedValue<int64_t>(prefix + "practice-attempts", 0);
         stats.practiceDeaths = mod->getSavedValue<int64_t>(prefix + "practice-deaths", 0);
+        stats.cubeDeaths = mod->getSavedValue<int64_t>(prefix + "mode-cube-deaths", 0);
+        stats.shipDeaths = mod->getSavedValue<int64_t>(prefix + "mode-ship-deaths", 0);
+        stats.ballDeaths = mod->getSavedValue<int64_t>(prefix + "mode-ball-deaths", 0);
+        stats.ufoDeaths = mod->getSavedValue<int64_t>(prefix + "mode-ufo-deaths", 0);
+        stats.waveDeaths = mod->getSavedValue<int64_t>(prefix + "mode-wave-deaths", 0);
+        stats.robotDeaths = mod->getSavedValue<int64_t>(prefix + "mode-robot-deaths", 0);
+        stats.spiderDeaths = mod->getSavedValue<int64_t>(prefix + "mode-spider-deaths", 0);
+        stats.swingDeaths = mod->getSavedValue<int64_t>(prefix + "mode-swing-deaths", 0);
         return stats;
     }
 
@@ -47,6 +63,26 @@ namespace {
         mod->setSavedValue<int64_t>(prefix + "best-death", stats.bestDeathPercent);
         mod->setSavedValue<int64_t>(prefix + "practice-attempts", stats.practiceAttempts);
         mod->setSavedValue<int64_t>(prefix + "practice-deaths", stats.practiceDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-cube-deaths", stats.cubeDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-ship-deaths", stats.shipDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-ball-deaths", stats.ballDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-ufo-deaths", stats.ufoDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-wave-deaths", stats.waveDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-robot-deaths", stats.robotDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-spider-deaths", stats.spiderDeaths);
+        mod->setSavedValue<int64_t>(prefix + "mode-swing-deaths", stats.swingDeaths);
+    }
+
+    void recordModeDeath(CoachStats& stats, PlayerObject* player) {
+        if (!player) return;
+        if (player->m_isShip) ++stats.shipDeaths;
+        else if (player->m_isBird) ++stats.ufoDeaths;
+        else if (player->m_isBall) ++stats.ballDeaths;
+        else if (player->m_isDart) ++stats.waveDeaths;
+        else if (player->m_isRobot) ++stats.robotDeaths;
+        else if (player->m_isSpider) ++stats.spiderDeaths;
+        else if (player->m_isSwing) ++stats.swingDeaths;
+        else ++stats.cubeDeaths;
     }
 
     void showCoachSummary() {
@@ -115,6 +151,7 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
             } else {
                 ++stats.deaths;
                 stats.bestDeathPercent = std::max(stats.bestDeathPercent, percent);
+                recordModeDeath(stats, player);
             }
             saveStats(m_fields->levelKey, stats);
             m_fields->deathRecorded = true;
