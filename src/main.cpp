@@ -72,7 +72,7 @@ namespace {
             key, stats.attempts, stats.deaths, stats.completions, best,
             stats.practiceAttempts, stats.practiceDeaths
         );
-        FLAlertLayer::create("GD Coach — session stats", body, "Close")->show();
+        FLAlertLayer::create("GD Coach — session stats", body.c_str(), "Close")->show();
     }
 }
 
