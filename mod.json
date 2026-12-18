@@ -1,12 +1,12 @@
 {
-  "geode": "6.0.0",
+  "geode": "v6.0.0",
   "gd": {
     "win": "2.2091"
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
   "version": "v0.1.0",
-  "developers": ["compmoy47-sudo"],
+  "developer": "compmoy47-sudo",
   "description": "A local Geometry Dash skill coach with session statistics and evidence-based analysis.",
   "tags": ["utility", "offline"],
   "links": {
@@ -17,7 +17,8 @@
       "type": "keybind",
       "name": "Open GD Coach",
       "description": "Toggle the GD Coach window.",
-      "default": "F6"
+      "default": "F6",
+      "category": "universal"
     },
     "track-sessions": {
       "type": "bool",
