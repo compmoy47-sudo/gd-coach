@@ -127,7 +127,7 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         m_fields->levelKey = makeLevelKey(level);
-        m_fields->tracking = Mod::get()->getSettingValue<bool>("track-sessions");
+        m_fields->tracking = Mod::get()->getSettingValue<bool>("track-sessions") && !m_useReplay;
         m_fields->deathRecorded = false;
 
         if (m_fields->tracking) {
