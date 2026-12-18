@@ -151,7 +151,7 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
 };
 
 $on_mod(Loaded) {
-    log::info("GD Coach v{} loaded.", Mod::get()->getVersion().toString());
+    log::info("GD Coach loaded.");
 }
 
 $on_game(Loaded) {
