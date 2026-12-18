@@ -93,12 +93,11 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
         if (m_fields->tracking) {
             Mod::get()->setSavedValue<std::string>("last-level-key", m_fields->levelKey);
             auto stats = loadStats(m_fields->levelKey);
-            if (m_isPracticeMode) {
-                if (Mod::get()->getSettingValue<bool>("track-practice")) {
-                    ++stats.practiceAttempts;
-                }
-            } else {
-                ++stats.attempts;
+            // Normal attempts are counted in resetLevel(), which the game
+            // calls when an attempt actually begins. Counting here as well
+            // would double-count the first attempt.
+            if (m_isPracticeMode && Mod::get()->getSettingValue<bool>("track-practice")) {
+                ++stats.practiceAttempts;
             }
             saveStats(m_fields->levelKey, stats);
         }
