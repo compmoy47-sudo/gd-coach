@@ -1,0 +1,26 @@
+name: Build GD Coach
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Windows Geode build
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Geode mod
+        uses: geode-sdk/build-geode-mod@main
+
+      - name: Upload Geode package
+        uses: actions/upload-artifact@v4
+        with:
+          name: gd-coach-windows
+          path: '**/*.geode'
+          if-no-files-found: error
