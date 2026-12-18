@@ -9,7 +9,7 @@ GD Coach is a Windows Geode mod that records local Geometry Dash session statist
 - Records the best progress percentage reached before a normal-mode death.
 - Persists statistics through Geode's local saved-value storage.
 - Opens the latest tracked level's summary with the configurable F6 keybind.
-- Replay sessions are ignored; practice statistics are kept separate from normal-mode statistics.
+- Practice statistics are kept separate from normal-mode statistics.
 
 ## Controls
 
@@ -19,7 +19,7 @@ GD Coach is a Windows Geode mod that records local Geometry Dash session statist
 
 ## Privacy and accuracy
 
-All statistics are stored locally through Geode. No gameplay data is sent to a server.
+All statistics are stored locally through Geode. No gameplay data is sent to a server. The current build does not yet distinguish replay playback from live play, so avoid using replay playback when collecting personal stats.
 
 The current best-progress value means the highest percentage at which a normal-mode death was recorded. It is not a historical level record and is not inferred from unobserved gameplay. Current release does not yet include per-mode breakdowns, death heatmaps, timing/consistency analysis, coaching recommendations, or training plans; those are planned stages.
 
