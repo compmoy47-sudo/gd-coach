@@ -1,0 +1,27 @@
+{
+  "geode": "4.0.0",
+  "gd": {
+    "win": "2.2074"
+  },
+  "id": "gdcoach.coach",
+  "name": "GD Coach",
+  "version": "v0.1.0",
+  "developer": "compmoy47-sudo",
+  "description": "A local Geometry Dash skill coach with session statistics and evidence-based analysis.",
+  "repository": "https://github.com/compmoy47-sudo/gd-coach",
+  "tags": ["utility", "offline"],
+  "settings": {
+    "open-menu": {
+      "type": "keybind",
+      "name": "Open GD Coach",
+      "description": "Toggle the GD Coach window.",
+      "default": "F6"
+    },
+    "track-sessions": {
+      "type": "bool",
+      "name": "Track gameplay sessions",
+      "description": "Save local attempt and progress statistics.",
+      "default": true
+    }
+  }
+}
