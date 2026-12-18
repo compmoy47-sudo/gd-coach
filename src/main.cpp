@@ -104,9 +104,13 @@ namespace {
             "Attempts: {}\nDeaths: {}\nCompletions: {}\n"
             "Best progress before a recorded death: {}%\n\n"
             "Practice attempts: {}\nPractice deaths: {}\n\n"
+            "Deaths by mode:\nCube: {}  Ship: {}  Ball: {}  UFO: {}\n"
+            "Wave: {}  Robot: {}  Spider: {}  Swing: {}\n\n"
             "Data is stored locally on this device.",
             key, stats.attempts, stats.deaths, stats.completions, best,
-            stats.practiceAttempts, stats.practiceDeaths
+            stats.practiceAttempts, stats.practiceDeaths,
+            stats.cubeDeaths, stats.shipDeaths, stats.ballDeaths, stats.ufoDeaths,
+            stats.waveDeaths, stats.robotDeaths, stats.spiderDeaths, stats.swingDeaths
         );
         FLAlertLayer::create("GD Coach — session stats", body.c_str(), "Close")->show();
     }
