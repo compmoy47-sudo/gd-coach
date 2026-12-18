@@ -1,26 +1,28 @@
 # GD Coach
 
-A Windows Geode mod for Geometry Dash focused on real, locally stored gameplay analytics and skill development.
+GD Coach is a Windows Geode mod that records local Geometry Dash session statistics.
 
-## Development status
+## Current implementation (v0.2.0)
 
-**Stage 1 — foundation:** repository, Geode metadata, CMake configuration, and Windows CI scaffold.
+- Tracks normal-mode attempts, deaths and level completions per level.
+- Tracks practice attempts and deaths separately (configurable).
+- Records the best progress percentage reached before a normal-mode death.
+- Persists statistics through Geode's local saved-value storage.
+- Opens the latest tracked level's summary with the configurable F6 keybind.
+- Replay sessions are ignored; practice statistics are kept separate from normal-mode statistics.
 
-No gameplay statistics, analysis, or training features are claimed as implemented yet. They will be added only when backed by actual game events and persisted data.
+## Controls
 
-## Planned modules
+- F6 — open the GD Coach session summary (change the key in Geode mod settings).
+- Track gameplay sessions — master switch for collection.
+- Track practice mode separately — include practice data in its own counters.
 
-- Session and attempt tracking
-- Per-mode analytics with explicit confidence/availability
-- Evidence-based weakness detection
-- Training plans derived from observed weaknesses
-- Death distribution and progress history
-- Achievement rules and configurable UI
+## Privacy and accuracy
+
+All statistics are stored locally through Geode. No gameplay data is sent to a server.
+
+The current best-progress value means the highest percentage at which a normal-mode death was recorded. It is not a historical level record and is not inferred from unobserved gameplay. Current release does not yet include per-mode breakdowns, death heatmaps, timing/consistency analysis, coaching recommendations, or training plans; those are planned stages.
 
 ## Build
 
-The project uses the Geode SDK and CMake. The GitHub Actions workflow builds the Windows Geode package using the Geode SDK build action.
-
-## Data and privacy
-
-Player analytics are intended to remain local. The mod will not upload gameplay records or interfere with online submissions.
+The GitHub Actions workflow builds the Windows Geode package and uploads the .geode file as an artifact.
