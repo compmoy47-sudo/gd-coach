@@ -130,14 +130,13 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
 
         if (!m_fields->tracking) return;
         auto stats = loadStats(m_fields->levelKey);
-        if (m_isPracticeMode) {
-            if (Mod::get()->getSettingValue<bool>("track-practice")) {
-                ++stats.practiceAttempts;
-            }
-        } else {
+        // Practice resetLevel is also called for checkpoint respawns. Do not
+        // count those as new practice sessions; practice attempts are counted
+        // once when the PlayLayer is created.
+        if (!m_isPracticeMode) {
             ++stats.attempts;
+            saveStats(m_fields->levelKey, stats);
         }
-        saveStats(m_fields->levelKey, stats);
     }
 
     void levelComplete() {
