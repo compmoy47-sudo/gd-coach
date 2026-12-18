@@ -83,11 +83,11 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
         bool tracking = false;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         m_fields->levelKey = makeLevelKey(level);
-        m_fields->tracking = Mod::get()->getSettingValue<bool>("track-sessions") && !useReplay;
+        m_fields->tracking = Mod::get()->getSettingValue<bool>("track-sessions");
         m_fields->deathRecorded = false;
 
         if (m_fields->tracking) {
