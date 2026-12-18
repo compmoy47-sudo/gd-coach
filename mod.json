@@ -1,15 +1,17 @@
 {
-  "geode": "4.0.0",
+  "geode": "6.0.0",
   "gd": {
-    "win": "2.2074"
+    "win": "2.2091"
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
   "version": "v0.1.0",
-  "developer": "compmoy47-sudo",
+  "developers": ["compmoy47-sudo"],
   "description": "A local Geometry Dash skill coach with session statistics and evidence-based analysis.",
-  "repository": "https://github.com/compmoy47-sudo/gd-coach",
   "tags": ["utility", "offline"],
+  "links": {
+    "source": "https://github.com/compmoy47-sudo/gd-coach"
+  },
   "settings": {
     "open-menu": {
       "type": "keybind",
