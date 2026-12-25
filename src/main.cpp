@@ -114,27 +114,27 @@ namespace {
         switch (tab) {
             case 0:
                 return fmt::format(
-                    "LEVEL OVERVIEW\\n{}\\n\\n"
-                    "Attempts: {}\\nDeaths: {}\\nCompletions: {}\\n"
-                    "Best progress at death: {}%\\n\\n"
-                    "Practice entries: {}\\nPractice deaths: {}\\n\\n"
+                    "LEVEL OVERVIEW\n{}\n\n"
+                    "Attempts: {}\nDeaths: {}\nCompletions: {}\n"
+                    "Best progress at death: {}%\n\n"
+                    "Practice entries: {}\nPractice deaths: {}\n\n"
                     "Your data is saved locally on this device.",
                     key, stats.attempts, stats.deaths, stats.completions,
                     stats.bestDeathPercent, stats.practiceAttempts, stats.practiceDeaths
                 );
             case 1: {
-                std::string result = "DEATHS BY GAME MODE\\n\\n";
+                std::string result = "DEATHS BY GAME MODE\n\n";
                 for (auto const& mode : modes) {
-                    result += fmt::format("{}: {} deaths\\n", mode.first, mode.second);
+                    result += fmt::format("{}: {} deaths\n", mode.first, mode.second);
                 }
-                result += "\\n";
+                result += "\n";
                 if (stats.deaths == 0) {
                     result += "Play some normal-mode attempts to collect enough data.";
                 } else if (weakest->second == 0) {
                     result += "No mode-specific weakness detected yet.";
                 } else {
                     result += fmt::format(
-                        "Most deaths are recorded in {} ({}).\\n"
+                        "Most deaths are recorded in {} ({}).\n"
                         "Try short practice sessions focused on this mode.",
                         weakest->first, weakest->second
                     );
@@ -143,44 +143,44 @@ namespace {
             }
             case 2:
                 if (stats.deaths == 0) {
-                    return "TRAINING PLAN\\n\\n"
-                        "1. Play 10 normal-mode attempts.\\n"
-                        "2. Let GD Coach collect death and mode statistics.\\n"
-                        "3. Open Player Analysis again to identify a focus mode.\\n\\n"
+                    return "TRAINING PLAN\n\n"
+                        "1. Play 10 normal-mode attempts.\n"
+                        "2. Let GD Coach collect death and mode statistics.\n"
+                        "3. Open Player Analysis again to identify a focus mode.\n\n"
                         "A useful plan needs gameplay data first.";
                 }
                 return fmt::format(
-                    "TRAINING PLAN\\n\\n"
-                    "Main focus: {}\\nRecorded deaths in this mode: {}\\n\\n"
-                    "1. Open Practice Mode.\\n"
-                    "2. Work on short sections in the focus mode.\\n"
-                    "3. Return to Normal Mode and compare your next sessions.\\n\\n"
+                    "TRAINING PLAN\n\n"
+                    "Main focus: {}\nRecorded deaths in this mode: {}\n\n"
+                    "1. Open Practice Mode.\n"
+                    "2. Work on short sections in the focus mode.\n"
+                    "3. Return to Normal Mode and compare your next sessions.\n\n"
                     "This is a simple statistics-based suggestion, not an AI diagnosis.",
                     weakest->first, weakest->second
                 );
             case 3: {
-                std::string result = "DEATH MAP — PROGRESS RANGES\\n\\n";
+                std::string result = "DEATH MAP — PROGRESS RANGES\n\n";
                 for (int i = 0; i < 10; ++i) {
                     auto bar = std::string(static_cast<size_t>(
                         std::min<int64_t>(stats.deathBuckets[i], 20)), '#');
                     result += fmt::format(
-                        "{:>2}-{:>3}%  {:<20} {}\\n",
+                        "{:>2}-{:>3}%  {:<20} {}\n",
                         i * 10, i == 9 ? 100 : i * 10 + 9,
                         bar, stats.deathBuckets[i]
                     );
                 }
-                result += "\\nThis map groups deaths by level progress; it is not a spatial level heatmap.";
+                result += "\nThis map groups deaths by level progress; it is not a spatial level heatmap.";
                 return result;
             }
             case 4:
                 return fmt::format(
-                    "PROGRESS\\n\\n"
-                    "Normal attempts: {}\\n"
-                    "Normal deaths: {}\\n"
-                    "Completions: {}\\n"
-                    "Best progress at death: {}%\\n\\n"
-                    "Practice entries: {}\\n"
-                    "Practice deaths: {}\\n\\n"
+                    "PROGRESS\n\n"
+                    "Normal attempts: {}\n"
+                    "Normal deaths: {}\n"
+                    "Completions: {}\n"
+                    "Best progress at death: {}%\n\n"
+                    "Practice entries: {}\n"
+                    "Practice deaths: {}\n\n"
                     "Completion rate: {}%",
                     stats.attempts, stats.deaths, stats.completions,
                     stats.bestDeathPercent, stats.practiceAttempts, stats.practiceDeaths,
@@ -188,22 +188,22 @@ namespace {
                         ? (stats.completions * 100 / stats.attempts) : 0
                 );
             case 5: {
-                std::string result = "ACHIEVEMENTS\\n\\n";
-                result += fmt::format("{}  First attempt recorded\\n", stats.attempts >= 1 ? "[UNLOCKED]" : "[LOCKED]");
-                result += fmt::format("{}  10 attempts\\n", stats.attempts >= 10 ? "[UNLOCKED]" : "[LOCKED]");
-                result += fmt::format("{}  100 attempts\\n", stats.attempts >= 100 ? "[UNLOCKED]" : "[LOCKED]");
-                result += fmt::format("{}  First completion\\n", stats.completions >= 1 ? "[UNLOCKED]" : "[LOCKED]");
-                result += fmt::format("{}  10 completions\\n", stats.completions >= 10 ? "[UNLOCKED]" : "[LOCKED]");
-                result += fmt::format("{}  50 practice entries\\n", stats.practiceAttempts >= 50 ? "[UNLOCKED]" : "[LOCKED]");
+                std::string result = "ACHIEVEMENTS\n\n";
+                result += fmt::format("{}  First attempt recorded\n", stats.attempts >= 1 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  10 attempts\n", stats.attempts >= 10 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  100 attempts\n", stats.attempts >= 100 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  First completion\n", stats.completions >= 1 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  10 completions\n", stats.completions >= 10 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  50 practice entries\n", stats.practiceAttempts >= 50 ? "[UNLOCKED]" : "[LOCKED]");
                 return result;
             }
             default:
                 return fmt::format(
-                    "SETTINGS & PRIVACY\\n\\n"
-                    "Session tracking: {}\\n"
-                    "Practice tracking: {}\\n"
-                    "Open this mod's Geode settings to change these options.\\n\\n"
-                    "Dashboard hotkey: F6 (customizable in Geode keybind settings).\\n"
+                    "SETTINGS & PRIVACY\n\n"
+                    "Session tracking: {}\n"
+                    "Practice tracking: {}\n"
+                    "Open this mod's Geode settings to change these options.\n\n"
+                    "Dashboard hotkey: F6 (customizable in Geode keybind settings).\n"
                     "All gameplay statistics are stored locally. Replay playback is excluded.",
                     Mod::get()->getSettingValue<bool>("track-sessions") ? "ON" : "OFF",
                     Mod::get()->getSettingValue<bool>("track-practice") ? "ON" : "OFF"
@@ -237,15 +237,15 @@ namespace {
                     label, this, menu_selector(CoachPopup::onTab)
                 );
                 item->setTag(i);
-                item->setPosition({-126.f, 73.f - i * 23.f});
+                item->setPosition({72.f, 190.f - i * 24.f});
                 sidebar->addChild(item);
             }
 
-            m_pageLabel = CCLabelBMFont::create("", "bigFont.fnt", 205.f, kCCTextAlignmentLeft);
+            m_pageLabel = CCLabelBMFont::create("", "bigFont.fnt", 620.f, kCCTextAlignmentLeft);
             if (!m_pageLabel) return false;
             m_pageLabel->setAnchorPoint({0.f, 1.f});
-            m_pageLabel->setScale(0.43f);
-            m_pageLabel->setPosition({-78.f, 83.f});
+            m_pageLabel->setScale(0.36f);
+            m_pageLabel->setPosition({132.f, 207.f});
             m_mainLayer->addChild(m_pageLabel);
             showPage(0);
             return true;
