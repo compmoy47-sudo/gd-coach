@@ -98,21 +98,8 @@ namespace {
         else ++stats.cubeDeaths;
     }
 
-    void showCoachSummary() {
-        auto mod = Mod::get();
-        auto key = mod->getSavedValue<std::string>("last-level-key", "");
-        if (key.empty()) {
-            FLAlertLayer::create(
-                "GD Coach",
-                "No gameplay data yet. Enter a level with session tracking enabled, then play a few attempts.",
-                "Close"
-            )->show();
-            return;
-        }
-
+    std::string buildCoachPage(std::string const& key, int tab) {
         auto stats = loadStats(key);
-        auto best = stats.bestDeathPercent;
-
         std::array<std::pair<char const*, int64_t>, 8> modes{{
             {"Cube", stats.cubeDeaths}, {"Ship", stats.shipDeaths},
             {"Ball", stats.ballDeaths}, {"UFO", stats.ufoDeaths},
@@ -124,43 +111,182 @@ namespace {
             [](auto const& a, auto const& b) { return a.second < b.second; }
         );
 
-        std::string deathMap;
-        for (int i = 0; i < 10; ++i) {
-            deathMap += fmt::format(
-                "{}-{}%: {} deaths\\n", i * 10, i == 9 ? 100 : i * 10 + 9,
-                stats.deathBuckets[i]
-            );
+        switch (tab) {
+            case 0:
+                return fmt::format(
+                    "LEVEL OVERVIEW\\n{}\\n\\n"
+                    "Attempts: {}\\nDeaths: {}\\nCompletions: {}\\n"
+                    "Best progress at death: {}%\\n\\n"
+                    "Practice entries: {}\\nPractice deaths: {}\\n\\n"
+                    "Your data is saved locally on this device.",
+                    key, stats.attempts, stats.deaths, stats.completions,
+                    stats.bestDeathPercent, stats.practiceAttempts, stats.practiceDeaths
+                );
+            case 1: {
+                std::string result = "DEATHS BY GAME MODE\\n\\n";
+                for (auto const& mode : modes) {
+                    result += fmt::format("{}: {} deaths\\n", mode.first, mode.second);
+                }
+                result += "\\n";
+                if (stats.deaths == 0) {
+                    result += "Play some normal-mode attempts to collect enough data.";
+                } else if (weakest->second == 0) {
+                    result += "No mode-specific weakness detected yet.";
+                } else {
+                    result += fmt::format(
+                        "Most deaths are recorded in {} ({}).\\n"
+                        "Try short practice sessions focused on this mode.",
+                        weakest->first, weakest->second
+                    );
+                }
+                return result;
+            }
+            case 2:
+                if (stats.deaths == 0) {
+                    return "TRAINING PLAN\\n\\n"
+                        "1. Play 10 normal-mode attempts.\\n"
+                        "2. Let GD Coach collect death and mode statistics.\\n"
+                        "3. Open Player Analysis again to identify a focus mode.\\n\\n"
+                        "A useful plan needs gameplay data first.";
+                }
+                return fmt::format(
+                    "TRAINING PLAN\\n\\n"
+                    "Main focus: {}\\nRecorded deaths in this mode: {}\\n\\n"
+                    "1. Open Practice Mode.\\n"
+                    "2. Work on short sections in the focus mode.\\n"
+                    "3. Return to Normal Mode and compare your next sessions.\\n\\n"
+                    "This is a simple statistics-based suggestion, not an AI diagnosis.",
+                    weakest->first, weakest->second
+                );
+            case 3: {
+                std::string result = "DEATH MAP — PROGRESS RANGES\\n\\n";
+                for (int i = 0; i < 10; ++i) {
+                    auto bar = std::string(static_cast<size_t>(
+                        std::min<int64_t>(stats.deathBuckets[i], 20)), '#');
+                    result += fmt::format(
+                        "{:>2}-{:>3}%  {:<20} {}\\n",
+                        i * 10, i == 9 ? 100 : i * 10 + 9,
+                        bar, stats.deathBuckets[i]
+                    );
+                }
+                result += "\\nThis map groups deaths by level progress; it is not a spatial level heatmap.";
+                return result;
+            }
+            case 4:
+                return fmt::format(
+                    "PROGRESS\\n\\n"
+                    "Normal attempts: {}\\n"
+                    "Normal deaths: {}\\n"
+                    "Completions: {}\\n"
+                    "Best progress at death: {}%\\n\\n"
+                    "Practice entries: {}\\n"
+                    "Practice deaths: {}\\n\\n"
+                    "Completion rate: {}%",
+                    stats.attempts, stats.deaths, stats.completions,
+                    stats.bestDeathPercent, stats.practiceAttempts, stats.practiceDeaths,
+                    stats.attempts > 0
+                        ? (stats.completions * 100 / stats.attempts) : 0
+                );
+            case 5: {
+                std::string result = "ACHIEVEMENTS\\n\\n";
+                result += fmt::format("{}  First attempt recorded\\n", stats.attempts >= 1 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  10 attempts\\n", stats.attempts >= 10 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  100 attempts\\n", stats.attempts >= 100 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  First completion\\n", stats.completions >= 1 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  10 completions\\n", stats.completions >= 10 ? "[UNLOCKED]" : "[LOCKED]");
+                result += fmt::format("{}  50 practice entries\\n", stats.practiceAttempts >= 50 ? "[UNLOCKED]" : "[LOCKED]");
+                return result;
+            }
+            default:
+                return fmt::format(
+                    "SETTINGS & PRIVACY\\n\\n"
+                    "Session tracking: {}\\n"
+                    "Practice tracking: {}\\n"
+                    "Open this mod's Geode settings to change these options.\\n\\n"
+                    "Dashboard hotkey: F6 (customizable in Geode keybind settings).\\n"
+                    "All gameplay statistics are stored locally. Replay playback is excluded.",
+                    Mod::get()->getSettingValue<bool>("track-sessions") ? "ON" : "OFF",
+                    Mod::get()->getSettingValue<bool>("track-practice") ? "ON" : "OFF"
+                );
+        }
+    }
+
+    class CoachPopup : public geode::Popup {
+    protected:
+        std::string m_levelKey;
+        CCLabelBMFont* m_pageLabel = nullptr;
+
+        bool init(std::string const& key) {
+            if (!geode::Popup::init(360.f, 245.f)) return false;
+            m_levelKey = key;
+            this->setTitle("GD Coach");
+            
+            auto sidebar = CCMenu::create();
+            sidebar->setPosition({0.f, 0.f});
+            m_mainLayer->addChild(sidebar);
+
+            std::array<char const*, 7> tabs{{
+                "Dashboard", "Analysis", "Training", "Death Map",
+                "Progress", "Achievements", "Settings"
+            }};
+            for (int i = 0; i < static_cast<int>(tabs.size()); ++i) {
+                auto label = CCLabelBMFont::create(tabs[i], "bigFont.fnt");
+                if (!label) continue;
+                label->setScale(0.42f);
+                auto item = CCMenuItemSpriteExtra::create(
+                    label, this, menu_selector(CoachPopup::onTab)
+                );
+                item->setTag(i);
+                item->setPosition({-126.f, 73.f - i * 23.f});
+                sidebar->addChild(item);
+            }
+
+            m_pageLabel = CCLabelBMFont::create("", "bigFont.fnt", 205.f, kCCTextAlignmentLeft);
+            if (!m_pageLabel) return false;
+            m_pageLabel->setAnchorPoint({0.f, 1.f});
+            m_pageLabel->setScale(0.43f);
+            m_pageLabel->setPosition({-78.f, 83.f});
+            m_mainLayer->addChild(m_pageLabel);
+            showPage(0);
+            return true;
         }
 
-        std::string coaching;
-        if (stats.deaths == 0) {
-            coaching = "Play more normal-mode attempts to unlock useful coaching insights.";
-        } else if (weakest->second == 0) {
-            coaching = "No mode-specific weakness detected yet.";
-        } else {
-            coaching = fmt::format(
-                "{} has the most recorded deaths ({}). Practice this mode in short, focused sessions.",
-                weakest->first, weakest->second
-            );
+        void showPage(int tab) {
+            if (m_pageLabel) {
+                auto content = buildCoachPage(m_levelKey, tab);
+                m_pageLabel->setString(content.c_str());
+            }
         }
 
-        auto body = fmt::format(
-            "Last tracked level: {}\\n\\n"
-            "ATTEMPTS & RESULTS\\nAttempts: {}\\nDeaths: {}\\nCompletions: {}\\n"
-            "Best progress before a recorded death: {}%\\n\\n"
-            "PRACTICE\\nLevel entries: {}\\nDeaths: {}\\n\\n"
-            "DEATHS BY MODE\\nCube: {}  Ship: {}  Ball: {}  UFO: {}\\n"
-            "Wave: {}  Robot: {}  Spider: {}  Swing: {}\\n\\n"
-            "DEATH MAP (progress ranges)\\n{}\\n"
-            "COACHING INSIGHT\\n{}\\n\\n"
-            "Data is stored locally on this device.",
-            key, stats.attempts, stats.deaths, stats.completions, best,
-            stats.practiceAttempts, stats.practiceDeaths,
-            stats.cubeDeaths, stats.shipDeaths, stats.ballDeaths, stats.ufoDeaths,
-            stats.waveDeaths, stats.robotDeaths, stats.spiderDeaths, stats.swingDeaths,
-            deathMap, coaching
-        );
-        FLAlertLayer::create("GD Coach — Player Dashboard", body.c_str(), "Close")->show();
+        void onTab(CCObject* sender) {
+            auto item = typeinfo_cast<CCNode*>(sender);
+            if (item) showPage(item->getTag());
+        }
+
+    public:
+        static CoachPopup* create(std::string const& key) {
+            auto ret = new CoachPopup();
+            if (ret->init(key)) {
+                ret->autorelease();
+                return ret;
+            }
+            delete ret;
+            return nullptr;
+        }
+    };
+
+    void showCoachSummary() {
+        auto key = Mod::get()->getSavedValue<std::string>("last-level-key", "");
+        if (key.empty()) {
+            FLAlertLayer::create(
+                "GD Coach",
+                "No gameplay data yet. Enter a level with session tracking enabled, then play a few attempts.",
+                "Close"
+            )->show();
+            return;
+        }
+        auto popup = CoachPopup::create(key);
+        if (popup) popup->show();
     }
 }
 
