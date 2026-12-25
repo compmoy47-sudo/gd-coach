@@ -215,43 +215,86 @@ namespace {
     protected:
         std::string m_levelKey;
         CCLabelBMFont* m_pageLabel = nullptr;
+        CCLabelBMFont* m_sectionLabel = nullptr;
+        std::array<CCLabelBMFont*, 7> m_tabLabels{};
+
+        static constexpr std::array<char const*, 7> TAB_NAMES{{
+            "OVERVIEW", "ANALYSIS", "TRAINING", "DEATH MAP",
+            "PROGRESS", "ACHIEVEMENTS", "SETTINGS"
+        }};
 
         bool init(std::string const& key) {
-            if (!geode::Popup::init(360.f, 245.f)) return false;
+            if (!geode::Popup::init(510.f, 320.f)) return false;
             m_levelKey = key;
-            this->setTitle("GD Coach");
-            
-            auto sidebar = CCMenu::create();
-            sidebar->setPosition({0.f, 0.f});
-            m_mainLayer->addChild(sidebar);
+            this->setTitle("GD COACH");
 
-            std::array<char const*, 7> tabs{{
-                "Dashboard", "Analysis", "Training", "Death Map",
-                "Progress", "Achievements", "Settings"
-            }};
-            for (int i = 0; i < static_cast<int>(tabs.size()); ++i) {
-                auto label = CCLabelBMFont::create(tabs[i], "bigFont.fnt");
+            // A fixed two-column layout keeps navigation separate from page content.
+            auto panel = CCLayerColor::create({20, 27, 40, 235}, 486.f, 278.f);
+            panel->setPosition({12.f, 10.f});
+            m_mainLayer->addChild(panel, -1);
+
+            auto sidebar = CCLayerColor::create({29, 39, 57, 255}, 132.f, 278.f);
+            sidebar->setPosition({12.f, 10.f});
+            m_mainLayer->addChild(sidebar, 0);
+
+            auto divider = CCLayerColor::create({67, 87, 112, 255}, 1.5f, 246.f);
+            divider->setPosition({151.f, 26.f});
+            m_mainLayer->addChild(divider, 1);
+
+            auto navMenu = CCMenu::create();
+            navMenu->setPosition({0.f, 0.f});
+            m_mainLayer->addChild(navMenu, 2);
+
+            for (int i = 0; i < static_cast<int>(TAB_NAMES.size()); ++i) {
+                auto label = CCLabelBMFont::create(TAB_NAMES[i], "bigFont.fnt");
                 if (!label) continue;
-                label->setScale(0.42f);
+                label->setScale(0.38f);
+                label->setAnchorPoint({0.f, 0.5f});
+                m_tabLabels[i] = label;
+
                 auto item = CCMenuItemSpriteExtra::create(
                     label, this, menu_selector(CoachPopup::onTab)
                 );
                 item->setTag(i);
-                item->setPosition({72.f, 190.f - i * 24.f});
-                sidebar->addChild(item);
+                item->setAnchorPoint({0.f, 0.5f});
+                item->setPosition({28.f, 246.f - i * 34.f});
+                navMenu->addChild(item);
             }
 
-            m_pageLabel = CCLabelBMFont::create("", "bigFont.fnt", 620.f, kCCTextAlignmentLeft);
+            m_sectionLabel = CCLabelBMFont::create("OVERVIEW", "bigFont.fnt");
+            if (!m_sectionLabel) return false;
+            m_sectionLabel->setScale(0.58f);
+            m_sectionLabel->setAnchorPoint({0.f, 0.5f});
+            m_sectionLabel->setColor({116, 204, 255});
+            m_sectionLabel->setPosition({170.f, 260.f});
+            m_mainLayer->addChild(m_sectionLabel, 3);
+
+            m_pageLabel = CCLabelBMFont::create(
+                "", "bigFont.fnt", 315.f, kCCTextAlignmentLeft
+            );
             if (!m_pageLabel) return false;
             m_pageLabel->setAnchorPoint({0.f, 1.f});
-            m_pageLabel->setScale(0.36f);
-            m_pageLabel->setPosition({132.f, 207.f});
-            m_mainLayer->addChild(m_pageLabel);
+            m_pageLabel->setScale(0.42f);
+            m_pageLabel->setPosition({170.f, 238.f});
+            m_pageLabel->setColor({225, 233, 244});
+            m_mainLayer->addChild(m_pageLabel, 3);
+
             showPage(0);
             return true;
         }
 
         void showPage(int tab) {
+            tab = std::clamp(tab, 0, 6);
+            if (m_sectionLabel) {
+                m_sectionLabel->setString(TAB_NAMES[tab]);
+            }
+            for (int i = 0; i < static_cast<int>(m_tabLabels.size()); ++i) {
+                if (m_tabLabels[i]) {
+                    m_tabLabels[i]->setColor(
+                        i == tab ? ccColor3B{116, 204, 255} : ccColor3B{190, 202, 220}
+                    );
+                }
+            }
             if (m_pageLabel) {
                 auto content = buildCoachPage(m_levelKey, tab);
                 m_pageLabel->setString(content.c_str());
