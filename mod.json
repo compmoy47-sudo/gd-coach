@@ -5,9 +5,9 @@
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
-  "version": "v0.2.0",
+  "version": "v0.3.0",
   "developer": "compmoy47-sudo",
-  "description": "A local Geometry Dash skill coach with per-level session statistics.",
+  "description": "A local Geometry Dash skill coach with per-level analytics, death maps and coaching insights.",
   "tags": ["utility", "offline"],
   "links": {
     "source": "https://github.com/compmoy47-sudo/gd-coach"
@@ -16,14 +16,14 @@
     "open-menu": {
       "type": "keybind",
       "name": "Open GD Coach",
-      "description": "Open the session statistics window.",
+      "description": "Open the player dashboard, death map and coaching insights.",
       "default": "F6",
       "category": "universal"
     },
     "track-sessions": {
       "type": "bool",
       "name": "Track gameplay sessions",
-      "description": "Save local attempt, death and completion statistics.",
+      "description": "Save local gameplay statistics and progress-band death data.",
       "default": true
     },
     "track-practice": {
