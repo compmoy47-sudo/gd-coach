@@ -8,6 +8,8 @@ GD Coach is a Windows Geode mod that records local Geometry Dash session statist
 - Tracks practice level entries and deaths separately (configurable).
 - Records the best progress percentage reached before a normal-mode death.
 - Counts normal-mode deaths separately for Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing.
+- Builds a local death map in 10% progress bands (0–9% through 90–100%).
+- Shows a basic coaching insight based on the mode with the highest recorded death count.
 - Persists statistics through Geode's local saved-value storage.
 - Opens the latest tracked level's summary with the configurable F6 keybind.
 - Practice statistics are kept separate from normal-mode statistics.
@@ -22,7 +24,7 @@ GD Coach is a Windows Geode mod that records local Geometry Dash session statist
 
 All statistics are stored locally through Geode. No gameplay data is sent to a server. Replay playback is excluded from collection.
 
-The current best-progress value means the highest percentage at which a normal-mode death was recorded. It is not a historical level record and is not inferred from unobserved gameplay. Current release includes per-mode death counts, but not mode-specific attempt counts, death heatmaps, timing/consistency analysis, coaching recommendations, or training plans; those are planned stages.
+The current best-progress value means the highest percentage at which a normal-mode death was recorded. It is not a historical level record and is not inferred from unobserved gameplay. The death map is a progress-band histogram, not a spatial level heatmap. Coaching insights are simple heuristics based on death totals, not an AI diagnosis. Mode-specific attempt counts, timing/consistency analysis, and adaptive training plans remain planned.
 
 ## Build
 
