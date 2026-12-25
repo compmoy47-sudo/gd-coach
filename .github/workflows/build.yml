@@ -18,9 +18,18 @@ jobs:
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
 
-      - name: Upload Geode package
+      - name: Collect installable package
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path . -Filter *.geode -Recurse | Select-Object -First 1
+          if (-not $package) {
+            throw "Build completed but no .geode package was found."
+          }
+          Copy-Item $package.FullName "$env:GITHUB_WORKSPACE/GD-Coach.geode" -Force
+
+      - name: Upload installable Geode file
         uses: actions/upload-artifact@v4
         with:
-          name: gd-coach-windows
-          path: '**/*.geode'
+          name: GD-Coach-geode
+          path: GD-Coach.geode
           if-no-files-found: error
