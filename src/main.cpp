@@ -3,6 +3,7 @@
 #include <Geode/modify/PlayLayer.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -24,6 +25,7 @@ namespace {
         int64_t robotDeaths = 0;
         int64_t spiderDeaths = 0;
         int64_t swingDeaths = 0;
+        std::array<int64_t, 10> deathBuckets{};
     };
 
     std::string makeLevelKey(GJGameLevel* level) {
@@ -51,6 +53,11 @@ namespace {
         stats.robotDeaths = mod->getSavedValue<int64_t>(prefix + "mode-robot-deaths", 0);
         stats.spiderDeaths = mod->getSavedValue<int64_t>(prefix + "mode-spider-deaths", 0);
         stats.swingDeaths = mod->getSavedValue<int64_t>(prefix + "mode-swing-deaths", 0);
+        for (int i = 0; i < 10; ++i) {
+            stats.deathBuckets[i] = mod->getSavedValue<int64_t>(
+                prefix + "death-progress-" + std::to_string(i), 0
+            );
+        }
         return stats;
     }
 
@@ -71,6 +78,11 @@ namespace {
         mod->setSavedValue<int64_t>(prefix + "mode-robot-deaths", stats.robotDeaths);
         mod->setSavedValue<int64_t>(prefix + "mode-spider-deaths", stats.spiderDeaths);
         mod->setSavedValue<int64_t>(prefix + "mode-swing-deaths", stats.swingDeaths);
+        for (int i = 0; i < 10; ++i) {
+            mod->setSavedValue<int64_t>(
+                prefix + "death-progress-" + std::to_string(i), stats.deathBuckets[i]
+            );
+        }
     }
 
     void recordModeDeath(CoachStats& stats, PlayerObject* player) {
@@ -99,20 +111,55 @@ namespace {
 
         auto stats = loadStats(key);
         auto best = stats.bestDeathPercent;
+
+        std::array<std::pair<char const*, int64_t>, 8> modes{{
+            {"Cube", stats.cubeDeaths}, {"Ship", stats.shipDeaths},
+            {"Ball", stats.ballDeaths}, {"UFO", stats.ufoDeaths},
+            {"Wave", stats.waveDeaths}, {"Robot", stats.robotDeaths},
+            {"Spider", stats.spiderDeaths}, {"Swing", stats.swingDeaths}
+        }};
+        auto weakest = std::max_element(
+            modes.begin(), modes.end(),
+            [](auto const& a, auto const& b) { return a.second < b.second; }
+        );
+
+        std::string deathMap;
+        for (int i = 0; i < 10; ++i) {
+            deathMap += fmt::format(
+                "{}-{}%: {} deaths\\n", i * 10, i == 9 ? 100 : i * 10 + 9,
+                stats.deathBuckets[i]
+            );
+        }
+
+        std::string coaching;
+        if (stats.deaths == 0) {
+            coaching = "Play more normal-mode attempts to unlock useful coaching insights.";
+        } else if (weakest->second == 0) {
+            coaching = "No mode-specific weakness detected yet.";
+        } else {
+            coaching = fmt::format(
+                "{} has the most recorded deaths ({}). Practice this mode in short, focused sessions.",
+                weakest->first, weakest->second
+            );
+        }
+
         auto body = fmt::format(
-            "Last tracked level: {}\n\n"
-            "Attempts: {}\nDeaths: {}\nCompletions: {}\n"
-            "Best progress before a recorded death: {}%\n\n"
-            "Practice level entries: {}\nPractice deaths: {}\n\n"
-            "Deaths by mode:\nCube: {}  Ship: {}  Ball: {}  UFO: {}\n"
-            "Wave: {}  Robot: {}  Spider: {}  Swing: {}\n\n"
+            "Last tracked level: {}\\n\\n"
+            "ATTEMPTS & RESULTS\\nAttempts: {}\\nDeaths: {}\\nCompletions: {}\\n"
+            "Best progress before a recorded death: {}%\\n\\n"
+            "PRACTICE\\nLevel entries: {}\\nDeaths: {}\\n\\n"
+            "DEATHS BY MODE\\nCube: {}  Ship: {}  Ball: {}  UFO: {}\\n"
+            "Wave: {}  Robot: {}  Spider: {}  Swing: {}\\n\\n"
+            "DEATH MAP (progress ranges)\\n{}\\n"
+            "COACHING INSIGHT\\n{}\\n\\n"
             "Data is stored locally on this device.",
             key, stats.attempts, stats.deaths, stats.completions, best,
             stats.practiceAttempts, stats.practiceDeaths,
             stats.cubeDeaths, stats.shipDeaths, stats.ballDeaths, stats.ufoDeaths,
-            stats.waveDeaths, stats.robotDeaths, stats.spiderDeaths, stats.swingDeaths
+            stats.waveDeaths, stats.robotDeaths, stats.spiderDeaths, stats.swingDeaths,
+            deathMap, coaching
         );
-        FLAlertLayer::create("GD Coach — session stats", body.c_str(), "Close")->show();
+        FLAlertLayer::create("GD Coach — Player Dashboard", body.c_str(), "Close")->show();
     }
 }
 
@@ -155,6 +202,8 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
             } else {
                 ++stats.deaths;
                 stats.bestDeathPercent = std::max(stats.bestDeathPercent, percent);
+                auto bucket = std::clamp(static_cast<int>(percent / 10), 0, 9);
+                ++stats.deathBuckets[bucket];
                 recordModeDeath(stats, player);
             }
             saveStats(m_fields->levelKey, stats);
