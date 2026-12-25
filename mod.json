@@ -5,10 +5,13 @@
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
-  "version": "v0.3.0",
+  "version": "v0.4.0",
   "developer": "compmoy47-sudo",
-  "description": "A local Geometry Dash skill coach with per-level analytics, death maps and coaching insights.",
-  "tags": ["utility", "offline"],
+  "description": "A local Geometry Dash skill coach with a redesigned tabbed dashboard, per-level analytics and training insights.",
+  "tags": [
+    "utility",
+    "offline"
+  ],
   "links": {
     "source": "https://github.com/compmoy47-sudo/gd-coach"
   },
