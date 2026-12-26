@@ -5,9 +5,9 @@
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
-  "version": "v0.5.4",
+  "version": "v0.5.5",
   "developer": "compmoy47-sudo",
-  "description": "A Geometry Dash skill coach with portal-based gameplay mode scanning and Long/XL skill-check searches.",
+  "description": "A Geometry Dash skill coach with honest mode-target selection and portal-based analysis of downloaded levels.",
   "tags": [
     "utility",
     "offline"
