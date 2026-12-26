@@ -175,7 +175,7 @@ namespace {
         auto prefix = "level." + key + ".mode-profile.";
         Mod::get()->setSavedValue<bool>(prefix + "valid", true);
         for (int i = 0; i < 8; ++i) {
-            Mod::get()->setSavedValue<double>(prefix + std::to_string(i), profile.share[i]);
+            Mod::get()->setSavedValue<float>(prefix + std::to_string(i), static_cast<float>(profile.share[i]));
         }
     }
 
@@ -189,12 +189,20 @@ namespace {
         }};
         std::string report = "DETECTED GAMEPLAY SHARE (estimated by X distance)\\n\\n";
         int present = 0;
+        auto target = Mod::get()->getSavedValue<int>("finder-target-mode", -1);
         for (int i = 0; i < 8; ++i) {
-            auto share = Mod::get()->getSavedValue<double>(prefix + std::to_string(i), 0.0);
-            if (share > 0.0) ++present;
-            report += fmt::format("{}: {:.1f}%\\n", names[i], share);
+            auto share = Mod::get()->getSavedValue<float>(prefix + std::to_string(i), 0.f);
+            if (share > 0.0f) ++present;
+            report += fmt::format("{}: {:.1f}%{}\\n", names[i], share,
+                i == target ? "  < TARGET" : "");
         }
         report += fmt::format("\\nDetected modes: {}/8", present);
+        if (target >= 0 && target < 8) {
+            auto targetShare = Mod::get()->getSavedValue<float>(prefix + std::to_string(target), 0.f);
+            report += targetShare > 0.0f
+                ? fmt::format("\\n\\nTARGET MODE FOUND: {} ({:.1f}%)", names[target], targetShare)
+                : fmt::format("\\n\\nTARGET MODE NOT FOUND: {}", names[target]);
+        }
         report += "\\n\\nThis is a portal-based estimate, not a frame-perfect measure. Dual, teleport and unusual trigger gameplay may affect accuracy.";
         return report;
     }
@@ -514,9 +522,6 @@ namespace {
         void onModeSearch(CCObject* sender) {
             auto item = typeinfo_cast<CCNode*>(sender);
             if (!item) return;
-            static constexpr std::array<char const*, 8> MODE_QUERIES{{
-                "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
-            }};
             auto index = std::clamp(item->getTag(), 0, 7);
             // Difficulty IDs 1-5 cover Easy through Insane; Auto and Demon are excluded.
             // Long / XL are length IDs 3 and 4.
