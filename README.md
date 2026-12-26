@@ -37,3 +37,11 @@ The GitHub Actions workflow builds the Windows Geode package, copies the install
 - New **Level Finder** tab opens Geometry Dash's native online search with Long and XL length filters.
 - The finder highlights your current weakest recorded mode and gives a checklist for selecting a balanced level with broad mode coverage.
 - Long/XL length is filtered by the game. Mode coverage and gameplay balance are not exposed in GD's search metadata, so those remain a review criterion rather than a falsely claimed automatic filter.
+
+
+## v0.5.4 — actual gameplay mode scan
+
+- Mode buttons now save the selected target mode and open a generic Long / XL, Easy–Insane search. They no longer search level titles for words like "Wave".
+- When a downloaded level is entered, GD Coach decodes its object data and scans actual game-mode portal IDs.
+- The Level Finder report estimates each mode's share from the horizontal distance between mode portals and reports whether the selected target mode is present.
+- This is a structural estimate based on portal positions, not a frame-accurate gameplay classifier. Dual gameplay, teleport triggers, unusual object ordering and custom mechanics can affect the estimate.
