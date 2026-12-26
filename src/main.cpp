@@ -199,18 +199,15 @@ namespace {
             }
             case 6:
                 return fmt::format(
-                    "SETTINGS & PRIVACY\n\n"
-                    "Session tracking: {}\n"
-                    "Practice tracking: {}\n"
-                    "Open this mod's Geode settings to change these options.\n\n"
-                    "Dashboard hotkey: F6 (customizable in Geode keybind settings).\n"
+                    "SETTINGS & PRIVACY\\n\\n"
+                    "Session tracking: {}\\n"
+                    "Practice tracking: {}\\n"
+                    "Open this mod's Geode settings to change these options.\\n\\n"
+                    "Dashboard hotkey: F6 (customizable in Geode keybind settings).\\n"
                     "All gameplay statistics are stored locally. Replay playback is excluded.",
                     Mod::get()->getSettingValue<bool>("track-sessions") ? "ON" : "OFF",
                     Mod::get()->getSettingValue<bool>("track-practice") ? "ON" : "OFF"
                 );
-        }
-    }
-
             case 7: {
                 std::string result = "SKILL CHECK FINDER\\n\\n";
                 result += "Find a long-form level that exposes your weak modes instead of grinding one short section.\\n\\n";
@@ -221,7 +218,7 @@ namespace {
                 result += "- Aim for Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing\\n";
                 result += "- Prefer balanced gameplay: no mode should dominate the whole level\\n";
                 result += "- Avoid memory-heavy, spam-only or gimmick-focused layouts\\n\\n";
-                result += "The game search can filter Long + XL candidates. Mode coverage and GP balance need a gameplay review; GD's search metadata does not expose those reliably. Play a candidate and GD Coach will measure your deaths by mode.";
+                result += "Mode coverage and GP balance are not exposed by GD search metadata, so review each candidate's layout. After you play it, GD Coach records deaths by mode.";
                 return result;
             }
             default:
