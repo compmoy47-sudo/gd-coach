@@ -7,6 +7,8 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <sstream>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -96,6 +98,105 @@ namespace {
         else if (player->m_isSpider) ++stats.spiderDeaths;
         else if (player->m_isSwing) ++stats.swingDeaths;
         else ++stats.cubeDeaths;
+    }
+
+    struct ModeProfile {
+        std::array<double, 8> share{};
+        std::array<bool, 8> present{};
+        double totalX = 0.0;
+        bool valid = false;
+    };
+
+    ModeProfile inspectLevelModes(GJGameLevel* level) {
+        ModeProfile profile;
+        if (!level || level->m_levelString.empty()) return profile;
+
+        auto encoded = std::string(level->m_levelString);
+        auto decoded = std::string(LevelTools::base64DecodeString(encoded));
+        auto const& data = decoded.empty() ? encoded : decoded;
+
+        struct Portal { double x; int mode; };
+        std::vector<Portal> portals;
+        double maxX = 0.0;
+        std::stringstream objects(data);
+        std::string object;
+        while (std::getline(objects, object, ';')) {
+            if (object.empty()) continue;
+            std::vector<std::string> fields;
+            std::stringstream values(object);
+            std::string value;
+            while (std::getline(values, value, ',')) fields.push_back(value);
+            if (fields.size() < 4) continue;
+
+            int objectID = 0;
+            double x = 0.0;
+            try {
+                if (fields[0] != "1" || fields[2] != "2") continue;
+                objectID = std::stoi(fields[1]);
+                x = std::stod(fields[3]);
+            } catch (...) { continue; }
+            maxX = std::max(maxX, x);
+
+            int mode = -1;
+            switch (objectID) {
+                case 12: mode = 0; break;    // Cube
+                case 13: mode = 1; break;    // Ship
+                case 47: mode = 2; break;    // Ball
+                case 111: mode = 3; break;   // UFO
+                case 660: mode = 4; break;   // Wave
+                case 745: mode = 5; break;   // Robot
+                case 1331: mode = 6; break;  // Spider
+                case 1933: mode = 7; break;  // Swing
+                default: break;
+            }
+            if (mode >= 0) portals.push_back({x, mode});
+        }
+
+        if (maxX <= 0.0) return profile;
+        std::sort(portals.begin(), portals.end(), [](auto const& a, auto const& b) {
+            return a.x < b.x;
+        });
+        if (portals.empty() || portals.front().x > 0.0) portals.insert(portals.begin(), {0.0, 0});
+        for (size_t i = 0; i < portals.size(); ++i) {
+            auto start = std::clamp(portals[i].x, 0.0, maxX);
+            auto end = i + 1 < portals.size()
+                ? std::clamp(portals[i + 1].x, start, maxX) : maxX;
+            profile.share[portals[i].mode] += end - start;
+            profile.present[portals[i].mode] = true;
+        }
+        profile.totalX = maxX;
+        for (auto& share : profile.share) share = (share / maxX) * 100.0;
+        profile.valid = true;
+        return profile;
+    }
+
+    void saveModeProfile(std::string const& key, ModeProfile const& profile) {
+        if (!profile.valid) return;
+        auto prefix = "level." + key + ".mode-profile.";
+        Mod::get()->setSavedValue<bool>(prefix + "valid", true);
+        for (int i = 0; i < 8; ++i) {
+            Mod::get()->setSavedValue<double>(prefix + std::to_string(i), profile.share[i]);
+        }
+    }
+
+    std::string formatModeProfile(std::string const& key) {
+        auto prefix = "level." + key + ".mode-profile.";
+        if (!Mod::get()->getSavedValue<bool>(prefix + "valid", false)) {
+            return "No object-level scan saved for this level yet. Enter a downloaded level to inspect its portals.";
+        }
+        static constexpr std::array<char const*, 8> names{{
+            "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
+        }};
+        std::string report = "DETECTED GAMEPLAY SHARE (estimated by X distance)\\n\\n";
+        int present = 0;
+        for (int i = 0; i < 8; ++i) {
+            auto share = Mod::get()->getSavedValue<double>(prefix + std::to_string(i), 0.0);
+            if (share > 0.0) ++present;
+            report += fmt::format("{}: {:.1f}%\\n", names[i], share);
+        }
+        report += fmt::format("\\nDetected modes: {}/8", present);
+        report += "\\n\\nThis is a portal-based estimate, not a frame-perfect measure. Dual, teleport and unusual trigger gameplay may affect accuracy.";
+        return report;
     }
 
     std::string buildCoachPage(std::string const& key, int tab) {
@@ -209,10 +310,9 @@ namespace {
                     Mod::get()->getSettingValue<bool>("track-practice") ? "ON" : "OFF"
                 );
             case 7: {
-                return "CHOOSE ONE GAME MODE\\n\\n"
-                    "Each button opens a separate Long / XL search for that mode.\\n\\n"
-                    "Difficulty filter: Easy to Insane. Auto and Demon are excluded.\\n\\n"
-                    "IMPORTANT: Geometry Dash search cannot verify which gameplay modes a level actually contains. The mode name is a search keyword, so inspect the level before playing.";
+                return "LEVEL SCAN\\n\\n"
+                    + formatModeProfile(key)
+                    + "\\n\\nChoose a mode button to search Long / XL candidates. When you enter a downloaded level, GD Coach scans its actual mode portals and estimates how much of the level each mode occupies.";
             }
             default:
                 return "Unknown page.";
@@ -420,8 +520,11 @@ namespace {
             auto index = std::clamp(item->getTag(), 0, 7);
             // Difficulty IDs 1-5 cover Easy through Insane; Auto and Demon are excluded.
             // Long / XL are length IDs 3 and 4.
+            Mod::get()->setSavedValue<int>("finder-target-mode", index);
+            // Do not search the mode name: that only finds levels whose titles/descriptions
+            // mention it. Scan the selected level's real portal objects after download.
             auto search = GJSearchObject::create(
-                SearchType::Search, MODE_QUERIES[index], "1,2,3,4,5", "3,4", 0,
+                SearchType::Search, "", "1,2,3,4,5", "3,4", 0,
                 false, false, false, -1,
                 false, false, false, false, false, false,
                 false, false, false, false, 0, 0, 0
@@ -478,6 +581,8 @@ class $modify(GDCoachPlayLayer, PlayLayer) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         m_fields->levelKey = makeLevelKey(level);
+        auto modeProfile = inspectLevelModes(level);
+        saveModeProfile(m_fields->levelKey, modeProfile);
         m_fields->tracking = Mod::get()->getSettingValue<bool>("track-sessions") && !m_useReplay;
         m_fields->deathRecorded = false;
 
