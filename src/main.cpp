@@ -231,7 +231,7 @@ namespace {
         std::string m_levelKey;
         CCLabelBMFont* m_pageLabel = nullptr;
         CCLabelBMFont* m_sectionLabel = nullptr;
-        std::array<CCLabelBMFont*, 8> m_tabLabels{};
+        std::array<CCMenuItemSpriteExtra*, 8> m_tabButtons{};
         CCNode* m_uiRoot = nullptr;
         CCLabelBMFont* m_scaleLabel = nullptr;
         CCMenuItemSpriteExtra* m_searchButton = nullptr;
@@ -289,11 +289,11 @@ namespace {
                 auto button = ButtonSprite::create(TAB_NAMES[i], "bigFont.fnt", "GJ_button_01.png", 0.42f);
                 if (!button) continue;
                 button->setScale(0.78f);
-                m_tabLabels[i] = CCLabelBMFont::create(TAB_NAMES[i], "bigFont.fnt");
                 auto item = CCMenuItemSpriteExtra::create(
                     button, this, menu_selector(CoachPopup::onTab)
                 );
                 item->setTag(i);
+                m_tabButtons[i] = item;
                 item->setPosition({84.f, 224.f - i * 29.f});
                 navMenu->addChild(item);
             }
@@ -350,11 +350,14 @@ namespace {
                 m_sectionLabel->setString(TAB_NAMES[tab]);
             }
             if (m_searchButton) m_searchButton->setVisible(tab == 7);
-            for (int i = 0; i < static_cast<int>(m_tabLabels.size()); ++i) {
-                if (m_tabLabels[i]) {
-                    m_tabLabels[i]->setColor(
-                        i == tab ? ccColor3B{116, 204, 255} : ccColor3B{190, 202, 220}
-                    );
+            for (int i = 0; i < static_cast<int>(m_tabButtons.size()); ++i) {
+                if (m_tabButtons[i]) {
+                    auto texture = i == tab ? "GJ_button_02.png" : "GJ_button_01.png";
+                    auto sprite = ButtonSprite::create(TAB_NAMES[i], "bigFont.fnt", texture, 0.42f);
+                    if (sprite) {
+                        sprite->setScale(0.78f);
+                        m_tabButtons[i]->setSprite(sprite);
+                    }
                 }
             }
             if (m_pageLabel) {
