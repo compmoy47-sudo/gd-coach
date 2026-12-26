@@ -2,7 +2,7 @@
 
 GD Coach is a Windows Geode mod that records local Geometry Dash session statistics.
 
-## Current implementation (v0.4.0)
+## Current implementation (v0.5.0)
 
 - Tracks normal-mode attempts, deaths and level completions per level.
 - Tracks practice level entries and deaths separately (configurable).
@@ -29,3 +29,11 @@ The current best-progress value means the highest percentage at which a normal-m
 ## Build
 
 The GitHub Actions workflow builds the Windows Geode package, copies the installable `.geode` file to the artifact root as `GD-Coach.geode`, and uploads that file without nested build folders.
+
+
+## v0.5.0 — scalable UI and Skill Check Finder
+
+- Dashboard scaling from 80% to 120% using the `-` / `+` controls; the chosen scale is saved locally.
+- New **Level Finder** tab opens Geometry Dash's native online search with Long and XL length filters.
+- The finder highlights your current weakest recorded mode and gives a checklist for selecting a balanced level with broad mode coverage.
+- Long/XL length is filtered by the game. Mode coverage and gameplay balance are not exposed in GD's search metadata, so those remain a review criterion rather than a falsely claimed automatic filter.
