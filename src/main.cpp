@@ -237,7 +237,7 @@ namespace {
         CCMenuItemSpriteExtra* m_searchButton = nullptr;
         float m_uiScale = 1.f;
 
-        static constexpr std::array<char const*, 7> TAB_NAMES{{
+        static constexpr std::array<char const*, 8> TAB_NAMES{{
             "OVERVIEW", "ANALYSIS", "TRAINING", "DEATH MAP",
             "PROGRESS", "ACHIEVEMENTS", "SETTINGS", "LEVEL FINDER"
         }};
@@ -246,6 +246,14 @@ namespace {
             if (!geode::Popup::init(510.f, 320.f)) return false;
             m_levelKey = key;
             this->setTitle("GD COACH");
+
+            // Scale the dashboard as one unit while keeping the popup close control native.
+            m_uiScale = std::clamp(Mod::get()->getSavedValue<float>("ui-scale", 1.f), 0.8f, 1.2f);
+            m_uiRoot = CCNode::create();
+            if (!m_uiRoot) return false;
+            m_uiRoot->setScale(m_uiScale);
+            m_uiRoot->setPosition({255.f * (1.f - m_uiScale), 160.f * (1.f - m_uiScale)});
+            m_mainLayer->addChild(m_uiRoot, 1);
 
             // A fixed two-column layout keeps navigation separate from page content.
             auto panel = CCLayerColor::create({20, 27, 40, 235}, 486.f, 278.f);
@@ -294,6 +302,7 @@ namespace {
             m_scaleLabel->setScale(0.28f);
             m_scaleLabel->setPosition({445.f, 257.f});
             m_scaleLabel->setColor({180, 195, 215});
+            m_scaleLabel->setString(fmt::format("{}%", static_cast<int>(m_uiScale * 100.f)).c_str());
             m_uiRoot->addChild(m_scaleLabel, 4);
 
             auto searchLabel = CCLabelBMFont::create("SEARCH LONG / XL", "bigFont.fnt");
@@ -331,6 +340,7 @@ namespace {
             if (m_sectionLabel) {
                 m_sectionLabel->setString(TAB_NAMES[tab]);
             }
+            if (m_searchButton) m_searchButton->setVisible(tab == 7);
             for (int i = 0; i < static_cast<int>(m_tabLabels.size()); ++i) {
                 if (m_tabLabels[i]) {
                     m_tabLabels[i]->setColor(
