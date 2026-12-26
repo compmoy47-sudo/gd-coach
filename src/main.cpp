@@ -323,11 +323,17 @@ namespace {
                 }};
                 auto target = Mod::get()->getSavedValue<int>("finder-target-mode", -1);
                 auto targetLine = target >= 0 && target < 8
-                    ? fmt::format("Selected target: {}\\n\\n", modeNames[target])
-                    : "No target selected yet.\\n\\n";
-                return "LEVEL SCAN\\n\\n" + targetLine
+                    ? fmt::format("Selected target: {}\\n", modeNames[target])
+                    : "No target selected yet.\\n";
+                auto difficulty = Mod::get()->getSavedValue<int>("finder-difficulty", 0);
+                static constexpr std::array<char const*, 3> difficultyNames{{
+                    "Any difficulty", "Non-Demon", "Demon only"
+                }};
+                auto difficultyLine = fmt::format("Difficulty: {}\\n\\n",
+                    difficultyNames[std::clamp(difficulty, 0, 2)]);
+                return "LEVEL FINDER\\n\\n" + targetLine + difficultyLine
                     + formatModeProfile(key)
-                    + "\\n\\nPick a mode button to set your training target. Then choose a Long / XL level manually in GD's browser and enter it. The scan checks actual mode portals; the online search itself cannot filter by gameplay mode.";
+                    + "\\n\\nChoose a mode and difficulty above. Until automated online candidate scanning is implemented, pick a Long / XL level manually in GD's browser and enter it. GD Coach then estimates the selected mode share from the downloaded level data.";
             }
             default:
                 return "Unknown page.";
@@ -345,6 +351,7 @@ namespace {
         Slider* m_scaleSlider = nullptr;
         CCMenuItemSpriteExtra* m_searchButton = nullptr;
         std::array<CCMenuItemSpriteExtra*, 8> m_modeSearchButtons{};
+        std::array<CCMenuItemSpriteExtra*, 3> m_difficultyButtons{};
         float m_uiScale = 1.f;
 
         static constexpr std::array<char const*, 8> TAB_NAMES{{
@@ -451,6 +458,22 @@ namespace {
                 navMenu->addChild(modeItem);
             }
 
+            static constexpr std::array<char const*, 3> DIFFICULTY_NAMES{{
+                "ANY", "NON-DEMON", "DEMON"
+            }};
+            for (int i = 0; i < static_cast<int>(DIFFICULTY_NAMES.size()); ++i) {
+                auto difficultySprite = ButtonSprite::create(
+                    DIFFICULTY_NAMES[i], "bigFont.fnt", "GJ_button_01.png", 0.48f
+                );
+                auto difficultyItem = CCMenuItemSpriteExtra::create(
+                    difficultySprite, this, menu_selector(CoachPopup::onDifficultySearch)
+                );
+                difficultyItem->setTag(i);
+                difficultyItem->setPosition({260.f + i * 80.f, 34.f});
+                m_difficultyButtons[i] = difficultyItem;
+                navMenu->addChild(difficultyItem);
+            }
+
             m_sectionLabel = CCLabelBMFont::create("OVERVIEW", "bigFont.fnt");
             if (!m_sectionLabel) return false;
             m_sectionLabel->setScale(0.62f);
@@ -481,13 +504,20 @@ namespace {
             for (auto button : m_modeSearchButtons) {
                 if (button) button->setVisible(tab == 7);
             }
-            if (tab == 7 && m_pageLabel) {
-                m_pageLabel->setString(
-                    "CHOOSE ONE GAME MODE\\n\\n"
-                    "Searches are filtered to Long / XL and non-demon difficulties. "
-                    "The mode name is used as a search keyword, not a verified gameplay tag. "
-                    "Check the level before playing."
-                );
+            for (auto button : m_difficultyButtons) {
+                if (button) button->setVisible(tab == 7);
+            }
+            if (tab == 7) {
+                auto selected = Mod::get()->getSavedValue<int>("finder-difficulty", 0);
+                for (int i = 0; i < static_cast<int>(m_difficultyButtons.size()); ++i) {
+                    if (!m_difficultyButtons[i]) continue;
+                    auto texture = i == selected ? "GJ_button_02.png" : "GJ_button_01.png";
+                    auto sprite = ButtonSprite::create(
+                        i == 0 ? "ANY" : (i == 1 ? "NON-DEMON" : "DEMON"),
+                        "bigFont.fnt", texture, 0.48f
+                    );
+                    if (sprite) m_difficultyButtons[i]->setSprite(sprite);
+                }
             }
             for (int i = 0; i < static_cast<int>(m_tabButtons.size()); ++i) {
                 if (m_tabButtons[i]) {
@@ -526,6 +556,14 @@ namespace {
             applyScale(0.8f + slider->getValue() * 0.4f);
         }
 
+        void onDifficultySearch(CCObject* sender) {
+            auto item = typeinfo_cast<CCNode*>(sender);
+            if (!item) return;
+            auto selected = std::clamp(item->getTag(), 0, 2);
+            Mod::get()->setSavedValue<int>("finder-difficulty", selected);
+            showPage(7);
+        }
+
         void onModeSearch(CCObject* sender) {
             auto item = typeinfo_cast<CCNode*>(sender);
             if (!item) return;
@@ -534,9 +572,15 @@ namespace {
             }};
             auto index = std::clamp(item->getTag(), 0, 7);
             Mod::get()->setSavedValue<int>("finder-target-mode", index);
+            auto difficulty = Mod::get()->getSavedValue<int>("finder-difficulty", 0);
+            static constexpr std::array<char const*, 3> difficultyNames{{
+                "Any difficulty", "Non-Demon", "Demon only"
+            }};
             auto message = fmt::format(
-                "Target mode: {}\\n\\nGeometry Dash's online search has no filter for actual gameplay mode. A generic Long / XL search returns unrelated levels, so GD Coach will not pretend those are Wave / Ship / other mode levels.\\n\\nChoose a Long / XL level manually in the level browser and enter it. GD Coach will scan its downloaded level data and report whether the selected mode is really present.",
-                names[index]
+                "Target mode: {}\\nDifficulty filter: {}\\n\\n"
+                "These are your requested filters. The current build does not yet automatically search and download candidate levels, because GD's online search does not expose a verified gameplay-mode filter. "
+                "Choose a Long / XL level matching the selected difficulty in the browser and enter it. GD Coach will then estimate the mode share from its level data.",
+                names[index], difficultyNames[std::clamp(difficulty, 0, 2)]
             );
             FLAlertLayer::create("GD Coach", message.c_str(), "Got it")->show();
         }
