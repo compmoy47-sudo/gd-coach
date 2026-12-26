@@ -318,9 +318,16 @@ namespace {
                     Mod::get()->getSettingValue<bool>("track-practice") ? "ON" : "OFF"
                 );
             case 7: {
-                return "LEVEL SCAN\\n\\n"
+                static constexpr std::array<char const*, 8> modeNames{{
+                    "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
+                }};
+                auto target = Mod::get()->getSavedValue<int>("finder-target-mode", -1);
+                auto targetLine = target >= 0 && target < 8
+                    ? fmt::format("Selected target: {}\\n\\n", modeNames[target])
+                    : "No target selected yet.\\n\\n";
+                return "LEVEL SCAN\\n\\n" + targetLine
                     + formatModeProfile(key)
-                    + "\\n\\nChoose a mode button to search Long / XL candidates. When you enter a downloaded level, GD Coach scans its actual mode portals and estimates how much of the level each mode occupies.";
+                    + "\\n\\nPick a mode button to set your training target. Then choose a Long / XL level manually in GD's browser and enter it. The scan checks actual mode portals; the online search itself cannot filter by gameplay mode.";
             }
             default:
                 return "Unknown page.";
@@ -522,25 +529,16 @@ namespace {
         void onModeSearch(CCObject* sender) {
             auto item = typeinfo_cast<CCNode*>(sender);
             if (!item) return;
+            static constexpr std::array<char const*, 8> names{{
+                "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
+            }};
             auto index = std::clamp(item->getTag(), 0, 7);
-            // Difficulty IDs 1-5 cover Easy through Insane; Auto and Demon are excluded.
-            // Long / XL are length IDs 3 and 4.
             Mod::get()->setSavedValue<int>("finder-target-mode", index);
-            // Do not search the mode name: that only finds levels whose titles/descriptions
-            // mention it. Scan the selected level's real portal objects after download.
-            auto search = GJSearchObject::create(
-                SearchType::Search, "", "1,2,3,4,5", "3,4", 0,
-                false, false, false, -1,
-                false, false, false, false, false, false,
-                false, false, false, false, 0, 0, 0
-            );
-            if (!search) {
-                FLAlertLayer::create("GD Coach", "Could not create this mode search.", "Close")->show();
-                return;
-            }
-            CCDirector::get()->pushScene(
-                CCTransitionFade::create(0.35f, LevelBrowserLayer::scene(search))
-            );
+            FLAlertLayer::create(
+                "GD Coach — " + std::string(names[index]),
+                "Target mode saved.\\n\\nGeometry Dash's online search has no filter for actual gameplay mode. Opening a generic Long / XL search returns unrelated levels, so GD Coach will not pretend those are Wave / Ship / other mode levels.\\n\\nChoose a Long / XL level manually in the level browser and enter it. GD Coach will scan its downloaded level data and report whether the selected mode is really present.",
+                "Got it"
+            )->show();
         }
 
         void onTab(CCObject* sender) {
