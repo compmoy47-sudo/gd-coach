@@ -5,9 +5,9 @@
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
-  "version": "v0.4.0",
+  "version": "v0.5.0",
   "developer": "compmoy47-sudo",
-  "description": "A local Geometry Dash skill coach with a redesigned tabbed dashboard, per-level analytics and training insights.",
+  "description": "A local Geometry Dash skill coach with scalable dashboard UI, per-level analytics and long-form skill-check level search.",
   "tags": [
     "utility",
     "offline"
