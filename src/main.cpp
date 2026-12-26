@@ -236,6 +236,7 @@ namespace {
         CCLabelBMFont* m_scaleLabel = nullptr;
         Slider* m_scaleSlider = nullptr;
         CCMenuItemSpriteExtra* m_searchButton = nullptr;
+        std::array<CCMenuItemSpriteExtra*, 8> m_modeSearchButtons{};
         float m_uiScale = 1.f;
 
         static constexpr std::array<char const*, 8> TAB_NAMES{{
@@ -323,12 +324,24 @@ namespace {
                 m_uiRoot->addChild(m_scaleSlider, 7);
             }
 
-            auto searchLabel = ButtonSprite::create("FIND LONG / XL", "bigFont.fnt", "GJ_button_01.png", 0.62f);
-            m_searchButton = CCMenuItemSpriteExtra::create(
-                searchLabel, this, menu_selector(CoachPopup::onSearchLevels)
-            );
-            m_searchButton->setPosition({350.f, 42.f});
-            navMenu->addChild(m_searchButton);
+            static constexpr std::array<char const*, 8> MODE_NAMES{{
+                "CUBE", "SHIP", "BALL", "UFO", "WAVE", "ROBOT", "SPIDER", "SWING"
+            }};
+            for (int i = 0; i < static_cast<int>(MODE_NAMES.size()); ++i) {
+                auto modeSprite = ButtonSprite::create(
+                    MODE_NAMES[i], "bigFont.fnt", "GJ_button_01.png", 0.62f
+                );
+                auto modeItem = CCMenuItemSpriteExtra::create(
+                    modeSprite, this, menu_selector(CoachPopup::onModeSearch)
+                );
+                modeItem->setTag(i);
+                modeItem->setPosition({
+                    i % 2 == 0 ? 260.f : 420.f,
+                    190.f - (i / 2) * 43.f
+                });
+                m_modeSearchButtons[i] = modeItem;
+                navMenu->addChild(modeItem);
+            }
 
             m_sectionLabel = CCLabelBMFont::create("OVERVIEW", "bigFont.fnt");
             if (!m_sectionLabel) return false;
@@ -357,7 +370,17 @@ namespace {
             if (m_sectionLabel) {
                 m_sectionLabel->setString(TAB_NAMES[tab]);
             }
-            if (m_searchButton) m_searchButton->setVisible(tab == 7);
+            for (auto button : m_modeSearchButtons) {
+                if (button) button->setVisible(tab == 7);
+            }
+            if (tab == 7 && m_pageLabel) {
+                m_pageLabel->setString(
+                    "CHOOSE ONE GAME MODE\\n\\n"
+                    "Searches are filtered to Long / XL and non-demon difficulties. "
+                    "The mode name is used as a search keyword, not a verified gameplay tag. "
+                    "Check the level before playing."
+                );
+            }
             for (int i = 0; i < static_cast<int>(m_tabButtons.size()); ++i) {
                 if (m_tabButtons[i]) {
                     auto texture = i == tab ? "GJ_button_02.png" : "GJ_button_01.png";
@@ -395,16 +418,23 @@ namespace {
             applyScale(0.8f + slider->getValue() * 0.4f);
         }
 
-        void onSearchLevels(CCObject*) {
-            // GD's native length filter uses 3 = Long and 4 = XL.
+        void onModeSearch(CCObject* sender) {
+            auto item = typeinfo_cast<CCNode*>(sender);
+            if (!item) return;
+            static constexpr std::array<char const*, 8> MODE_QUERIES{{
+                "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
+            }};
+            auto index = std::clamp(item->getTag(), 0, 7);
+            // Difficulty IDs 1-5 cover Easy through Insane; Auto and Demon are excluded.
+            // Long / XL are length IDs 3 and 4.
             auto search = GJSearchObject::create(
-                SearchType::Search, "", "", "3,4", 0,
+                SearchType::Search, MODE_QUERIES[index], "1,2,3,4,5", "3,4", 0,
                 false, false, false, -1,
                 false, false, false, false, false, false,
-                false, false, false, false, -1, 0, 0
+                false, false, false, false, 0, 0, 0
             );
             if (!search) {
-                FLAlertLayer::create("GD Coach", "Could not create the level search.", "Close")->show();
+                FLAlertLayer::create("GD Coach", "Could not create this mode search.", "Close")->show();
                 return;
             }
             CCDirector::get()->pushScene(
