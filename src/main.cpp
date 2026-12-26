@@ -197,7 +197,7 @@ namespace {
                 result += fmt::format("{}  50 practice entries\n", stats.practiceAttempts >= 50 ? "[UNLOCKED]" : "[LOCKED]");
                 return result;
             }
-            default:
+            case 6:
                 return fmt::format(
                     "SETTINGS & PRIVACY\n\n"
                     "Session tracking: {}\n"
@@ -211,16 +211,38 @@ namespace {
         }
     }
 
+            case 7: {
+                std::string result = "SKILL CHECK FINDER\\n\\n";
+                result += "Find a long-form level that exposes your weak modes instead of grinding one short section.\\n\\n";
+                result += fmt::format("Current weakest mode: {} ({} recorded deaths)\\n\\n",
+                    weakest->first, weakest->second);
+                result += "SEARCH PROFILE\\n";
+                result += "- Long / XL length\\n";
+                result += "- Aim for Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing\\n";
+                result += "- Prefer balanced gameplay: no mode should dominate the whole level\\n";
+                result += "- Avoid memory-heavy, spam-only or gimmick-focused layouts\\n\\n";
+                result += "The game search can filter Long + XL candidates. Mode coverage and GP balance need a gameplay review; GD's search metadata does not expose those reliably. Play a candidate and GD Coach will measure your deaths by mode.";
+                return result;
+            }
+            default:
+                return "Unknown page.";
+        }
+    }
+
     class CoachPopup : public geode::Popup {
     protected:
         std::string m_levelKey;
         CCLabelBMFont* m_pageLabel = nullptr;
         CCLabelBMFont* m_sectionLabel = nullptr;
-        std::array<CCLabelBMFont*, 7> m_tabLabels{};
+        std::array<CCLabelBMFont*, 8> m_tabLabels{};
+        CCNode* m_uiRoot = nullptr;
+        CCLabelBMFont* m_scaleLabel = nullptr;
+        CCMenuItemSpriteExtra* m_searchButton = nullptr;
+        float m_uiScale = 1.f;
 
         static constexpr std::array<char const*, 7> TAB_NAMES{{
             "OVERVIEW", "ANALYSIS", "TRAINING", "DEATH MAP",
-            "PROGRESS", "ACHIEVEMENTS", "SETTINGS"
+            "PROGRESS", "ACHIEVEMENTS", "SETTINGS", "LEVEL FINDER"
         }};
 
         bool init(std::string const& key) {
@@ -231,24 +253,24 @@ namespace {
             // A fixed two-column layout keeps navigation separate from page content.
             auto panel = CCLayerColor::create({20, 27, 40, 235}, 486.f, 278.f);
             panel->setPosition({12.f, 10.f});
-            m_mainLayer->addChild(panel, -1);
+            m_uiRoot->addChild(panel, -1);
 
             auto sidebar = CCLayerColor::create({29, 39, 57, 255}, 132.f, 278.f);
             sidebar->setPosition({12.f, 10.f});
-            m_mainLayer->addChild(sidebar, 0);
+            m_uiRoot->addChild(sidebar, 0);
 
             auto divider = CCLayerColor::create({67, 87, 112, 255}, 1.5f, 246.f);
             divider->setPosition({151.f, 26.f});
-            m_mainLayer->addChild(divider, 1);
+            m_uiRoot->addChild(divider, 1);
 
             auto navMenu = CCMenu::create();
             navMenu->setPosition({0.f, 0.f});
-            m_mainLayer->addChild(navMenu, 2);
+            m_uiRoot->addChild(navMenu, 2);
 
             for (int i = 0; i < static_cast<int>(TAB_NAMES.size()); ++i) {
                 auto label = CCLabelBMFont::create(TAB_NAMES[i], "bigFont.fnt");
                 if (!label) continue;
-                label->setScale(0.38f);
+                label->setScale(0.35f);
                 label->setAnchorPoint({0.f, 0.5f});
                 m_tabLabels[i] = label;
 
@@ -257,9 +279,33 @@ namespace {
                 );
                 item->setTag(i);
                 item->setAnchorPoint({0.f, 0.5f});
-                item->setPosition({28.f, 246.f - i * 34.f});
+                item->setPosition({27.f, 245.f - i * 29.f});
                 navMenu->addChild(item);
             }
+
+            auto minusLabel = CCLabelBMFont::create("-", "bigFont.fnt");
+            auto minusItem = CCMenuItemSpriteExtra::create(minusLabel, this, menu_selector(CoachPopup::onScaleDown));
+            minusItem->setPosition({424.f, 274.f});
+            navMenu->addChild(minusItem);
+
+            auto plusLabel = CCLabelBMFont::create("+", "bigFont.fnt");
+            auto plusItem = CCMenuItemSpriteExtra::create(plusLabel, this, menu_selector(CoachPopup::onScaleUp));
+            plusItem->setPosition({466.f, 274.f});
+            navMenu->addChild(plusItem);
+
+            m_scaleLabel = CCLabelBMFont::create("", "bigFont.fnt");
+            m_scaleLabel->setScale(0.28f);
+            m_scaleLabel->setPosition({445.f, 257.f});
+            m_scaleLabel->setColor({180, 195, 215});
+            m_uiRoot->addChild(m_scaleLabel, 4);
+
+            auto searchLabel = CCLabelBMFont::create("SEARCH LONG / XL", "bigFont.fnt");
+            searchLabel->setScale(0.42f);
+            m_searchButton = CCMenuItemSpriteExtra::create(
+                searchLabel, this, menu_selector(CoachPopup::onSearchLevels)
+            );
+            m_searchButton->setPosition({350.f, 42.f});
+            navMenu->addChild(m_searchButton);
 
             m_sectionLabel = CCLabelBMFont::create("OVERVIEW", "bigFont.fnt");
             if (!m_sectionLabel) return false;
@@ -267,7 +313,7 @@ namespace {
             m_sectionLabel->setAnchorPoint({0.f, 0.5f});
             m_sectionLabel->setColor({116, 204, 255});
             m_sectionLabel->setPosition({170.f, 260.f});
-            m_mainLayer->addChild(m_sectionLabel, 3);
+            m_uiRoot->addChild(m_sectionLabel, 3);
 
             m_pageLabel = CCLabelBMFont::create(
                 "", "bigFont.fnt", 315.f, kCCTextAlignmentLeft
@@ -277,14 +323,14 @@ namespace {
             m_pageLabel->setScale(0.42f);
             m_pageLabel->setPosition({170.f, 238.f});
             m_pageLabel->setColor({225, 233, 244});
-            m_mainLayer->addChild(m_pageLabel, 3);
+            m_uiRoot->addChild(m_pageLabel, 3);
 
             showPage(0);
             return true;
         }
 
         void showPage(int tab) {
-            tab = std::clamp(tab, 0, 6);
+            tab = std::clamp(tab, 0, 7);
             if (m_sectionLabel) {
                 m_sectionLabel->setString(TAB_NAMES[tab]);
             }
@@ -299,6 +345,41 @@ namespace {
                 auto content = buildCoachPage(m_levelKey, tab);
                 m_pageLabel->setString(content.c_str());
             }
+        }
+
+        void applyScale(float value) {
+            m_uiScale = std::clamp(value, 0.8f, 1.2f);
+            Mod::get()->setSavedValue<float>("ui-scale", m_uiScale);
+            if (m_uiRoot) {
+                m_uiRoot->setScale(m_uiScale);
+                m_uiRoot->setPosition({
+                    255.f * (1.f - m_uiScale),
+                    160.f * (1.f - m_uiScale)
+                });
+            }
+            if (m_scaleLabel) {
+                m_scaleLabel->setString(fmt::format("{}%", static_cast<int>(m_uiScale * 100.f)).c_str());
+            }
+        }
+
+        void onScaleDown(CCObject*) { applyScale(m_uiScale - 0.05f); }
+        void onScaleUp(CCObject*) { applyScale(m_uiScale + 0.05f); }
+
+        void onSearchLevels(CCObject*) {
+            // GD's native length filter uses 3 = Long and 4 = XL.
+            auto search = GJSearchObject::create(
+                SearchType::Search, "", "", "3,4", 0,
+                false, false, false, -1,
+                false, false, false, false, false, false,
+                false, false, false, false, -1, 0, 0
+            );
+            if (!search) {
+                FLAlertLayer::create("GD Coach", "Could not create the level search.", "Close")->show();
+                return;
+            }
+            CCDirector::get()->pushScene(
+                CCTransitionFade::create(0.35f, LevelBrowserLayer::scene(search))
+            );
         }
 
         void onTab(CCObject* sender) {
