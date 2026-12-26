@@ -534,11 +534,11 @@ namespace {
             }};
             auto index = std::clamp(item->getTag(), 0, 7);
             Mod::get()->setSavedValue<int>("finder-target-mode", index);
-            FLAlertLayer::create(
-                "GD Coach — " + std::string(names[index]),
-                "Target mode saved.\\n\\nGeometry Dash's online search has no filter for actual gameplay mode. Opening a generic Long / XL search returns unrelated levels, so GD Coach will not pretend those are Wave / Ship / other mode levels.\\n\\nChoose a Long / XL level manually in the level browser and enter it. GD Coach will scan its downloaded level data and report whether the selected mode is really present.",
-                "Got it"
-            )->show();
+            auto message = fmt::format(
+                "Target mode: {}\\n\\nGeometry Dash's online search has no filter for actual gameplay mode. A generic Long / XL search returns unrelated levels, so GD Coach will not pretend those are Wave / Ship / other mode levels.\\n\\nChoose a Long / XL level manually in the level browser and enter it. GD Coach will scan its downloaded level data and report whether the selected mode is really present.",
+                names[index]
+            );
+            FLAlertLayer::create("GD Coach", message.c_str(), "Got it")->show();
         }
 
         void onTab(CCObject* sender) {
