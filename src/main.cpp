@@ -234,6 +234,7 @@ namespace {
         std::array<CCMenuItemSpriteExtra*, 8> m_tabButtons{};
         CCNode* m_uiRoot = nullptr;
         CCLabelBMFont* m_scaleLabel = nullptr;
+        Slider* m_scaleSlider = nullptr;
         CCMenuItemSpriteExtra* m_searchButton = nullptr;
         float m_uiScale = 1.f;
 
@@ -294,26 +295,33 @@ namespace {
                 );
                 item->setTag(i);
                 m_tabButtons[i] = item;
-                item->setPosition({84.f, 224.f - i * 29.f});
+                item->setPosition({84.f, 232.f - i * 25.f});
                 navMenu->addChild(item);
             }
 
-            auto minusLabel = ButtonSprite::create("-", "bigFont.fnt", "GJ_button_02.png", 0.55f);
-            auto minusItem = CCMenuItemSpriteExtra::create(minusLabel, this, menu_selector(CoachPopup::onScaleDown));
-            minusItem->setPosition({424.f, 274.f});
-            navMenu->addChild(minusItem);
-
-            auto plusLabel = ButtonSprite::create("+", "bigFont.fnt", "GJ_button_02.png", 0.55f);
-            auto plusItem = CCMenuItemSpriteExtra::create(plusLabel, this, menu_selector(CoachPopup::onScaleUp));
-            plusItem->setPosition({466.f, 274.f});
-            navMenu->addChild(plusItem);
+            // Dedicated Geometry Dash-style menu-size control in the sidebar footer.
+            auto scaleTitle = CCLabelBMFont::create("MENU SCALE", "bigFont.fnt");
+            scaleTitle->setScale(0.34f);
+            scaleTitle->setColor({255, 220, 92});
+            scaleTitle->setPosition({84.f, 32.f});
+            m_uiRoot->addChild(scaleTitle, 6);
 
             m_scaleLabel = CCLabelBMFont::create("", "bigFont.fnt");
-            m_scaleLabel->setScale(0.28f);
-            m_scaleLabel->setPosition({445.f, 257.f});
-            m_scaleLabel->setColor({180, 195, 215});
+            m_scaleLabel->setScale(0.30f);
+            m_scaleLabel->setColor({255, 255, 255});
+            m_scaleLabel->setPosition({84.f, 17.f});
             m_scaleLabel->setString(fmt::format("{}%", static_cast<int>(m_uiScale * 100.f)).c_str());
-            m_uiRoot->addChild(m_scaleLabel, 4);
+            m_uiRoot->addChild(m_scaleLabel, 6);
+
+            m_scaleSlider = Slider::create(
+                this, menu_selector(CoachPopup::onScaleSlider), 0.72f
+            );
+            if (m_scaleSlider) {
+                m_scaleSlider->setPosition({84.f, 52.f});
+                m_scaleSlider->setValue((m_uiScale - 0.8f) / 0.4f);
+                m_scaleSlider->setLiveDragging(true);
+                m_uiRoot->addChild(m_scaleSlider, 7);
+            }
 
             auto searchLabel = ButtonSprite::create("FIND LONG / XL", "bigFont.fnt", "GJ_button_01.png", 0.62f);
             m_searchButton = CCMenuItemSpriteExtra::create(
@@ -381,8 +389,11 @@ namespace {
             }
         }
 
-        void onScaleDown(CCObject*) { applyScale(m_uiScale - 0.05f); }
-        void onScaleUp(CCObject*) { applyScale(m_uiScale + 0.05f); }
+        void onScaleSlider(CCObject* sender) {
+            auto slider = typeinfo_cast<Slider*>(sender);
+            if (!slider) return;
+            applyScale(0.8f + slider->getValue() * 0.4f);
+        }
 
         void onSearchLevels(CCObject*) {
             // GD's native length filter uses 3 = Long and 4 = XL.
