@@ -255,45 +255,55 @@ namespace {
             m_uiRoot->setPosition({255.f * (1.f - m_uiScale), 160.f * (1.f - m_uiScale)});
             m_mainLayer->addChild(m_uiRoot, 1);
 
-            // A fixed two-column layout keeps navigation separate from page content.
-            auto panel = CCLayerColor::create({20, 27, 40, 235}, 486.f, 278.f);
+            // Geometry Dash-inspired frame: dark inset panel, bright green controls and cyan accents.
+            auto panel = CCLayerColor::create({24, 31, 39, 248}, 486.f, 278.f);
             panel->setPosition({12.f, 10.f});
-            m_uiRoot->addChild(panel, -1);
+            m_uiRoot->addChild(panel, -2);
+            auto inner = CCLayerColor::create({54, 75, 58, 255}, 478.f, 270.f);
+            inner->setPosition({16.f, 14.f});
+            m_uiRoot->addChild(inner, -1);
+            auto content = CCLayerColor::create({19, 39, 29, 245}, 322.f, 250.f);
+            content->setPosition({166.f, 24.f});
+            m_uiRoot->addChild(content, 0);
+            auto sidebar = CCLayerColor::create({67, 128, 40, 255}, 136.f, 270.f);
+            sidebar->setPosition({16.f, 14.f});
+            m_uiRoot->addChild(sidebar, 1);
+            auto header = CCLayerColor::create({112, 213, 54, 255}, 478.f, 34.f);
+            header->setPosition({16.f, 250.f});
+            m_uiRoot->addChild(header, 2);
+            auto headerEdge = CCLayerColor::create({36, 210, 218, 255}, 478.f, 4.f);
+            headerEdge->setPosition({16.f, 246.f});
+            m_uiRoot->addChild(headerEdge, 3);
 
-            auto sidebar = CCLayerColor::create({29, 39, 57, 255}, 132.f, 278.f);
-            sidebar->setPosition({12.f, 10.f});
-            m_uiRoot->addChild(sidebar, 0);
-
-            auto divider = CCLayerColor::create({67, 87, 112, 255}, 1.5f, 246.f);
-            divider->setPosition({151.f, 26.f});
-            m_uiRoot->addChild(divider, 1);
+            auto title = CCLabelBMFont::create("GD COACH", "bigFont.fnt");
+            title->setScale(0.72f);
+            title->setPosition({255.f, 267.f});
+            title->setColor({255, 255, 255});
+            m_uiRoot->addChild(title, 4);
 
             auto navMenu = CCMenu::create();
             navMenu->setPosition({0.f, 0.f});
-            m_uiRoot->addChild(navMenu, 2);
+            m_uiRoot->addChild(navMenu, 5);
 
             for (int i = 0; i < static_cast<int>(TAB_NAMES.size()); ++i) {
-                auto label = CCLabelBMFont::create(TAB_NAMES[i], "bigFont.fnt");
-                if (!label) continue;
-                label->setScale(0.35f);
-                label->setAnchorPoint({0.f, 0.5f});
-                m_tabLabels[i] = label;
-
+                auto button = ButtonSprite::create(TAB_NAMES[i], "bigFont.fnt", "GJ_button_01.png", 0.42f);
+                if (!button) continue;
+                button->setScale(0.78f);
+                m_tabLabels[i] = CCLabelBMFont::create(TAB_NAMES[i], "bigFont.fnt");
                 auto item = CCMenuItemSpriteExtra::create(
-                    label, this, menu_selector(CoachPopup::onTab)
+                    button, this, menu_selector(CoachPopup::onTab)
                 );
                 item->setTag(i);
-                item->setAnchorPoint({0.f, 0.5f});
-                item->setPosition({27.f, 245.f - i * 29.f});
+                item->setPosition({84.f, 224.f - i * 29.f});
                 navMenu->addChild(item);
             }
 
-            auto minusLabel = CCLabelBMFont::create("-", "bigFont.fnt");
+            auto minusLabel = ButtonSprite::create("-", "bigFont.fnt", "GJ_button_02.png", 0.55f);
             auto minusItem = CCMenuItemSpriteExtra::create(minusLabel, this, menu_selector(CoachPopup::onScaleDown));
             minusItem->setPosition({424.f, 274.f});
             navMenu->addChild(minusItem);
 
-            auto plusLabel = CCLabelBMFont::create("+", "bigFont.fnt");
+            auto plusLabel = ButtonSprite::create("+", "bigFont.fnt", "GJ_button_02.png", 0.55f);
             auto plusItem = CCMenuItemSpriteExtra::create(plusLabel, this, menu_selector(CoachPopup::onScaleUp));
             plusItem->setPosition({466.f, 274.f});
             navMenu->addChild(plusItem);
@@ -305,8 +315,7 @@ namespace {
             m_scaleLabel->setString(fmt::format("{}%", static_cast<int>(m_uiScale * 100.f)).c_str());
             m_uiRoot->addChild(m_scaleLabel, 4);
 
-            auto searchLabel = CCLabelBMFont::create("SEARCH LONG / XL", "bigFont.fnt");
-            searchLabel->setScale(0.42f);
+            auto searchLabel = ButtonSprite::create("FIND LONG / XL", "bigFont.fnt", "GJ_button_01.png", 0.62f);
             m_searchButton = CCMenuItemSpriteExtra::create(
                 searchLabel, this, menu_selector(CoachPopup::onSearchLevels)
             );
@@ -315,9 +324,9 @@ namespace {
 
             m_sectionLabel = CCLabelBMFont::create("OVERVIEW", "bigFont.fnt");
             if (!m_sectionLabel) return false;
-            m_sectionLabel->setScale(0.58f);
+            m_sectionLabel->setScale(0.62f);
             m_sectionLabel->setAnchorPoint({0.f, 0.5f});
-            m_sectionLabel->setColor({116, 204, 255});
+            m_sectionLabel->setColor({255, 220, 92});
             m_sectionLabel->setPosition({170.f, 260.f});
             m_uiRoot->addChild(m_sectionLabel, 3);
 
@@ -328,7 +337,7 @@ namespace {
             m_pageLabel->setAnchorPoint({0.f, 1.f});
             m_pageLabel->setScale(0.42f);
             m_pageLabel->setPosition({170.f, 238.f});
-            m_pageLabel->setColor({225, 233, 244});
+            m_pageLabel->setColor({255, 255, 255});
             m_uiRoot->addChild(m_pageLabel, 3);
 
             showPage(0);
