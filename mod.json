@@ -5,9 +5,9 @@
   },
   "id": "gdcoach.coach",
   "name": "GD Coach",
-  "version": "v0.5.2",
+  "version": "v0.5.3",
   "developer": "compmoy47-sudo",
-  "description": "A Geometry Dash skill coach with a GD-style dashboard, adjustable menu scale slider, per-level analytics and long-form skill-check search.",
+  "description": "A Geometry Dash skill coach with separate Long/XL skill-check searches for Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing.",
   "tags": [
     "utility",
     "offline"
