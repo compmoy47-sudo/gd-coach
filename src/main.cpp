@@ -209,17 +209,10 @@ namespace {
                     Mod::get()->getSettingValue<bool>("track-practice") ? "ON" : "OFF"
                 );
             case 7: {
-                std::string result = "SKILL CHECK FINDER\\n\\n";
-                result += "Find a long-form level that exposes your weak modes instead of grinding one short section.\\n\\n";
-                result += fmt::format("Current weakest mode: {} ({} recorded deaths)\\n\\n",
-                    weakest->first, weakest->second);
-                result += "SEARCH PROFILE\\n";
-                result += "- Long / XL length\\n";
-                result += "- Aim for Cube, Ship, Ball, UFO, Wave, Robot, Spider and Swing\\n";
-                result += "- Prefer balanced gameplay: no mode should dominate the whole level\\n";
-                result += "- Avoid memory-heavy, spam-only or gimmick-focused layouts\\n\\n";
-                result += "Mode coverage and GP balance are not exposed by GD search metadata, so review each candidate's layout. After you play it, GD Coach records deaths by mode.";
-                return result;
+                return "CHOOSE ONE GAME MODE\\n\\n"
+                    "Each button opens a separate Long / XL search for that mode.\\n\\n"
+                    "Difficulty filter: Easy to Insane. Auto and Demon are excluded.\\n\\n"
+                    "IMPORTANT: Geometry Dash search cannot verify which gameplay modes a level actually contains. The mode name is a search keyword, so inspect the level before playing.";
             }
             default:
                 return "Unknown page.";
