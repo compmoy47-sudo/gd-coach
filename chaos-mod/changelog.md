@@ -1,3 +1,9 @@
+## v0.3.1
+- Prioritized input-release events when the delayed-input queue reaches capacity.
+- Added a forced-release fallback on the next game tick if a release cannot be queued.
+- Prevented queue overflow from evicting an older release event and leaving a synthetic hold active.
+- Cleaned duplicate event labels and redundant player-scale restoration.
+
 ## v0.3.0
 - Added 2,000 unique five-system Mayhem recipes, bringing the library to 2,125 distinct effect recipes.
 - Added 10,000 Mayhem intensity presets; 10,625 intensity presets total. Strength tiers are not counted as separate effects.
