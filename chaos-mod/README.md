@@ -1,55 +1,42 @@
-# GD Chaos Mod
+# GD Chaos Mod v0.3.0
 
 Windows Geode mod for Geometry Dash 2.2091 / Geode 6.0.0.
 
-## Effect count
+## Effect library
 
-- **125 genuinely different effect mechanics**: the original 25 plus 100 new ones.
-- **625 presets total**: every mechanic has five intensity tiers. The five tiers do not count as separate mechanics.
-- Effects run temporarily, followed by a short break before the next random event.
-- Weighted rarity: Common, Uncommon, Rare, Epic and Cursed.
+- **2,125 unique effect recipes**: 125 standalone effects plus 2,000 generated Mayhem combinations.
+- **10,625 intensity presets**: five strength tiers per unique recipe. Tiers are not counted as additional effects.
+- Every Mayhem recipe combines five independently selected behavior lanes: speed, camera, player appearance, input timing and screen treatment. The 2,000 recipe signatures are unique; no duplicate five-part recipe is generated.
+- Events are timed and followed by a short random break. Rarity weighting remains in place.
 
-## 100 added mechanics
+## Mayhem combinations
 
-### Speed — 15
+Each Mayhem event runs five things at once: a speed pattern, a camera pattern, a player-sprite transformation, an input rule and a screen treatment. This creates many different compound events rather than merely renaming one effect or multiplying its strength. Examples include gear-shift speed + orbit camera + mirror player + echo input + matrix grid, or heartbeat speed + recoil camera + chroma player + delayed input + hazard frame.
 
-Speed Pulse, Speed Ladder, Metronome Speed, Heartbeat Speed, Ramp Up, Ramp Down, Double Pulse, Microbursts, Speed Hiccup, Speed Pendulum, Speed Stutter, Sawtooth Speed, Waveform Speed, Speed Steps, Fakeout Speed.
+### Standalone effects
 
-### Input — 20
+The original 125 effects remain available in the Speed, Input, Camera, Player, Visual and Obstruction categories. They include speed waves and stutters, inverted/delayed/dropped clicks, camera shakes and zoom patterns, player transforms, colour treatments, scanlines, fake portals and misleading HUD overlays.
 
-Double Tap, Long Press, Short Tap, Random Release, Click Burst, First Click Only, Every Third Click, Click Echo, Delayed Release, Tap Window, Rapid Fire, Input Blackout, Uneven Delay, Charge Release, Repeating Click, Wrong Player, Rhythm Check, Hold Toggle, Late Press, Tiny Input Window.
+## Reliability work
 
-### Camera — 20
+- Tracks injected held inputs per player and button, then releases every injected hold when an event ends, Chaos is disabled, the level resets, or the level exits.
+- Keeps delayed input events ordered and caps the pending input queue to prevent runaway growth.
+- Consumes the matching physical release for suppressed clicks, including when the effect ends before the key/button is released.
+- Uses bounded speed, zoom, player-scale and overlay values so a random recipe cannot push these values to infinity or an invalid range.
+- Balances event selection by category, so 2,000 Mayhem recipes do not drown out the original effects.
 
-Horizontal Sway, Vertical Bob, Camera Orbit, Diagonal Camera, Snap Zoom, Zoom Ladder, Zoom Breathing, Tilt Pulse, Camera Roll, Shake Pulse, Earthquake, Left Gravity Camera, Right Gravity Camera, Upward Camera, Downward Camera, X-Axis Wobble, Y-Axis Wobble, Zoom Tunnel, Camera Pendulum, Strobe Zoom.
+## Important limits
 
-### Player — 15
-
-Mirror X, Mirror Y, Squash, Stretch, Player Bounce, Counter Spin, Player Wobble, Player Orbit, Side Slide, Zigzag Player, Player Color Shift, Blink Player, Player Lean, Tall Player, Wide Player.
-
-### Visual — 20
-
-Rainbow Wash, Red Alert, Blue Screen, Green Matrix, Whiteout, Blackout Pulse, Horizontal Bars, Vertical Bars, Grid Overlay, Checker Overlay, Sweep Scanner, Split Screen Line, Top Blind, Bottom Blind, Side Blinds, Vignette, Strobe, Pixel Noise, Fake Progress Bar, Border Flash.
-
-### Fake obstructions / HUD — 10
-
-Fake Portal, Fake Coin Trail, Fake Checkpoint, Fake Death Message, Fake Low Gravity, Fake 99%, Fake Finish Line, Fake Timer, Danger Zone, Fake Level Complete.
-
-## Other features
-
-- Six category switches in Geode settings: Speed, Input, Camera, Player, Visual and Obstruction.
-- In-game effect banner and countdown.
-- Pause-menu toggle to enable/disable Chaos during a level.
-- No network connection or API keys.
-- Temporary player, camera and time changes are restored when an event ends or the level is reset.
-- Fake obstacles and fake HUD elements are visual overlays only: they do not create collision objects or alter real level geometry.
+- Player transforms change the sprite presentation, not Geometry Dash collision hitboxes.
+- Fake portals, fake spikes/blocks, coins, checkpoints and HUD messages are screen overlays only; they do not create real collision geometry or alter the level.
+- The new Mayhem overlays use slow movement and subdued tint animation rather than rapid full-screen flashing.
 
 ## Controls
 
-- Chaos starts automatically by default when a playable level opens. Disable **Start Chaos automatically** in Geode mod settings to opt out.
-- Open the pause menu and press **TOGGLE CHAOS** to start or stop it manually.
-- Disable any event category in Geode mod settings.
+- Chaos starts automatically when a playable level begins. Disable **Start Chaos automatically** in Geode settings to opt out.
+- Use **TOGGLE CHAOS** in the pause menu to stop or restart it.
+- Disable individual categories in Geode mod settings. **Mayhem combo events** has its own switch.
 
 ## Build
 
-The C++ source is stored in compressed form at `src/main.cpp.gz.b64`. GitHub Actions restores it, builds the Windows package, and uploads the installable `.geode` file.
+The C++ source is stored compressed at `src/main.cpp.gz.b64`; GitHub Actions restores it, builds the Windows package, and uploads an installable `.geode` artifact.
