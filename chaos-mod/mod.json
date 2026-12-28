@@ -5,9 +5,9 @@
   },
   "id": "compmoy47.chaos-mod",
   "name": "GD Chaos Mod",
-  "version": "v0.2.0",
+  "version": "v0.3.0",
   "developer": "compmoy47-sudo",
-  "description": "A Geometry Dash chaos mod with 125 distinct effect mechanics and 625 intensity presets.",
+  "description": "2,125 distinct chaos effects with 2,000 multi-system Mayhem combos.",
   "tags": [
     "gameplay",
     "offline",
@@ -26,37 +26,43 @@
     "enable-speed": {
       "type": "bool",
       "name": "Speed events",
-      "description": "Allow game-speed changes.",
+      "description": "Allow actual game-speed changes.",
       "default": true
     },
     "enable-input": {
       "type": "bool",
       "name": "Input events",
-      "description": "Allow input timing, rhythm, repeat and inversion effects.",
+      "description": "Allow inverted, delayed, dropped, jittered and automatic inputs.",
       "default": true
     },
     "enable-camera": {
       "type": "bool",
       "name": "Camera events",
-      "description": "Allow camera shake, rotation, zoom and movement effects.",
+      "description": "Allow camera shake, rotation, zoom and drift.",
       "default": true
     },
     "enable-player": {
       "type": "bool",
       "name": "Player events",
-      "description": "Allow player transform, colour and visibility effects.",
+      "description": "Allow player size, spin, visibility and position effects.",
       "default": true
     },
     "enable-visual": {
       "type": "bool",
       "name": "Visual events",
-      "description": "Allow colour, light, bars, grids and other screen overlays.",
+      "description": "Allow tint, darkness, flash and scanline effects.",
       "default": true
     },
     "enable-obstruction": {
       "type": "bool",
       "name": "Obstruction events",
       "description": "Allow fake obstacles and misleading HUD overlays.",
+      "default": true
+    },
+    "enable-mayhem": {
+      "type": "bool",
+      "name": "Mayhem combo events",
+      "description": "Allow 2,000 unique five-system combinations combining speed, camera, player, input and visual effects.",
       "default": true
     }
   }
