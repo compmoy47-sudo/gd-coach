@@ -5,10 +5,14 @@
   },
   "id": "compmoy47.chaos-mod",
   "name": "GD Chaos Mod",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "developer": "compmoy47-sudo",
-  "description": "A Geometry Dash chaos mod with 125 timed random event presets.",
-  "tags": ["gameplay", "offline", "joke"],
+  "description": "A Geometry Dash chaos mod with 125 distinct effect mechanics and 625 intensity presets.",
+  "tags": [
+    "gameplay",
+    "offline",
+    "joke"
+  ],
   "links": {
     "source": "https://github.com/compmoy47-sudo/gd-coach/tree/chaos-mod/chaos-mod"
   },
@@ -22,31 +26,31 @@
     "enable-speed": {
       "type": "bool",
       "name": "Speed events",
-      "description": "Allow actual game-speed changes.",
+      "description": "Allow game-speed changes.",
       "default": true
     },
     "enable-input": {
       "type": "bool",
       "name": "Input events",
-      "description": "Allow inverted, delayed, dropped, jittered and automatic inputs.",
+      "description": "Allow input timing, rhythm, repeat and inversion effects.",
       "default": true
     },
     "enable-camera": {
       "type": "bool",
       "name": "Camera events",
-      "description": "Allow camera shake, rotation, zoom and drift.",
+      "description": "Allow camera shake, rotation, zoom and movement effects.",
       "default": true
     },
     "enable-player": {
       "type": "bool",
       "name": "Player events",
-      "description": "Allow player size, spin, visibility and position effects.",
+      "description": "Allow player transform, colour and visibility effects.",
       "default": true
     },
     "enable-visual": {
       "type": "bool",
       "name": "Visual events",
-      "description": "Allow tint, darkness, flash and scanline effects.",
+      "description": "Allow colour, light, bars, grids and other screen overlays.",
       "default": true
     },
     "enable-obstruction": {
