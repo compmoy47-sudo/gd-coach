@@ -37,6 +37,16 @@ jobs:
             $inputStream.Dispose()
           }
 
+      - name: Verify C++ source integrity
+        shell: pwsh
+        run: |
+          $actual = (Get-FileHash "chaos-mod/src/main.cpp" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = "56b564b4ddfd3651e24c1576a52414afbea81227119b7833e8c7951468d54b56"
+          if ($actual -ne $expected) {
+            throw "Source integrity mismatch. Expected $expected but got $actual"
+          }
+          Write-Host "Verified v0.3.1 source SHA-256: $actual"
+
       - name: Apply compile compatibility fixes
         shell: pwsh
         run: |
