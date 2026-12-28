@@ -1,7 +1,15 @@
+## v0.3.0
+- Added 2,000 unique five-system Mayhem recipes, bringing the library to 2,125 distinct effect recipes.
+- Added 10,000 Mayhem intensity presets; 10,625 intensity presets total. Strength tiers are not counted as separate effects.
+- Added a dedicated Mayhem category switch and five concurrent behavior lanes per recipe.
+- Rebalanced event choice by category so the expanded catalog does not overwhelm the original standalone effects.
+- Fixed held-input cleanup for both players and all supported buttons.
+- Preserved suppressed button releases across event boundaries, capped the delayed-input queue and tightened effect cleanup.
+
 ## v0.2.0
 - Added 100 genuinely distinct effect mechanics (125 total systems).
-- Added 500 new intensity presets; 625 presets total (five intensity tiers per mechanic).
-- Added 15 speed, 20 input, 20 camera, 15 player, 20 visual and 10 fake HUD/obstruction effects.
+- Added five intensity tiers per mechanic.
+- Added speed, input, camera, player, visual and fake HUD/obstruction effects.
 - Improved Cocos2d compatibility and opacity handling for visual overlays.
 
 ## v0.1.0
