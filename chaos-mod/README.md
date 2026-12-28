@@ -1,4 +1,4 @@
-# GD Chaos Mod v0.3.0
+# GD Chaos Mod v0.3.1
 
 Windows Geode mod for Geometry Dash 2.2091 / Geode 6.0.0.
 
@@ -11,23 +11,23 @@ Windows Geode mod for Geometry Dash 2.2091 / Geode 6.0.0.
 
 ## Mayhem combinations
 
-Each Mayhem event runs five things at once: a speed pattern, a camera pattern, a player-sprite transformation, an input rule and a screen treatment. This creates many different compound events rather than merely renaming one effect or multiplying its strength. Examples include gear-shift speed + orbit camera + mirror player + echo input + matrix grid, or heartbeat speed + recoil camera + chroma player + delayed input + hazard frame.
+Each Mayhem event runs five things at once: a speed pattern, a camera pattern, a player-sprite transformation, an input rule and a screen treatment. This creates different compound events rather than merely renaming one effect or multiplying its strength.
 
-### Standalone effects
-
-The original 125 effects remain available in the Speed, Input, Camera, Player, Visual and Obstruction categories. They include speed waves and stutters, inverted/delayed/dropped clicks, camera shakes and zoom patterns, player transforms, colour treatments, scanlines, fake portals and misleading HUD overlays.
+Examples include gear-shift speed + orbit camera + mirror player + echo input + matrix grid, or heartbeat speed + recoil camera + chroma player + delayed input + hazard frame.
 
 ## Reliability work
 
-- Tracks injected held inputs per player and button, then releases every injected hold when an event ends, Chaos is disabled, the level resets, or the level exits.
-- Keeps delayed input events ordered and caps the pending input queue to prevent runaway growth.
+- Tracks injected held inputs per player and button; releases every injected hold when an event ends, Chaos is disabled, the level resets, or the level exits.
+- Keeps delayed input events ordered and caps the pending queue.
+- When the queue is full, drops a synthetic press before a release; if no press can be removed, schedules a forced release on the next game tick.
 - Consumes the matching physical release for suppressed clicks, including when the effect ends before the key/button is released.
-- Uses bounded speed, zoom, player-scale and overlay values so a random recipe cannot push these values to infinity or an invalid range.
+- Uses bounded speed, zoom, player-scale and overlay values so a random recipe cannot push these values to an invalid range.
 - Balances event selection by category, so 2,000 Mayhem recipes do not drown out the original effects.
+- Cleaned up duplicate event labels and redundant player-scale restoration.
 
 ## Important limits
 
-- Player transforms change the sprite presentation, not Geometry Dash collision hitboxes.
+- Player transforms change sprite presentation, not Geometry Dash collision hitboxes.
 - Fake portals, fake spikes/blocks, coins, checkpoints and HUD messages are screen overlays only; they do not create real collision geometry or alter the level.
 - The new Mayhem overlays use slow movement and subdued tint animation rather than rapid full-screen flashing.
 
