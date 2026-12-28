@@ -1,0 +1,45 @@
+name: Build GD Chaos Mod
+
+on:
+  push:
+    branches: [chaos-mod]
+    paths:
+      - 'chaos-mod/**'
+      - '.github/workflows/build-chaos.yml'
+  pull_request:
+    branches: [chaos-mod]
+    paths:
+      - 'chaos-mod/**'
+      - '.github/workflows/build-chaos.yml'
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    name: Windows Geode package
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Geode mod
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          path: chaos-mod
+          target: Win64
+          sdk: given
+
+      - name: Collect installable package
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path chaos-mod -Filter *.geode -Recurse | Select-Object -First 1
+          if (-not $package) {
+            throw "Build completed but no .geode package was found."
+          }
+          Copy-Item $package.FullName "$env:GITHUB_WORKSPACE/GD-Chaos-Mod.geode" -Force
+
+      - name: Upload installable Geode file
+        uses: actions/upload-artifact@v4
+        with:
+          name: GD-Chaos-Mod-geode
+          path: GD-Chaos-Mod.geode
+          if-no-files-found: error
