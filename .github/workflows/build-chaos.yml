@@ -26,16 +26,40 @@ jobs:
         run: |
           $encoded = (Get-Content -Raw "chaos-mod/src/main.cpp.gz.b64").Trim()
           $bytes = [Convert]::FromBase64String($encoded)
-          $input = [System.IO.MemoryStream]::new($bytes)
-          $gzip = [System.IO.Compression.GzipStream]::new($input, [System.IO.Compression.CompressionMode]::Decompress)
+          $inputStream = [System.IO.MemoryStream]::new($bytes)
+          $gzip = [System.IO.Compression.GzipStream]::new($inputStream, [System.IO.Compression.CompressionMode]::Decompress)
           $output = [System.IO.File]::Create("chaos-mod/src/main.cpp")
           try {
             $gzip.CopyTo($output)
           } finally {
             $output.Dispose()
             $gzip.Dispose()
-            $input.Dispose()
+            $inputStream.Dispose()
           }
+
+      - name: Apply compile compatibility fixes
+        shell: pwsh
+        run: |
+          $source = Get-Content -Raw "chaos-mod/src/main.cpp"
+          $source = $source.Replace(
+            "gs.m_cameraOffset = {state.originalCameraOffset.x + x, state.originalCameraOffset.y + y};",
+            "gs.m_cameraOffset = cocos2d::CCPoint(state.originalCameraOffset.x + x, state.originalCameraOffset.y + y);"
+          )
+          $source = $source.Replace(
+            "gs.m_cameraOffsetTarget = {state.originalCameraOffsetTarget.x + x, state.originalCameraOffsetTarget.y + y};",
+            "gs.m_cameraOffsetTarget = cocos2d::CCPoint(state.originalCameraOffsetTarget.x + x, state.originalCameraOffsetTarget.y + y);"
+          )
+          $source = $source.Replace(
+            "if (play == this && !chaos::runtime().internalInput &&",
+            "if (play -and [bool]$false) { throw 'unreachable' }"
+          )
+          $source = $source.Replace(
+            "if (play -and [bool]$false) { throw 'unreachable' }",
+            "if (play && static_cast<GJBaseGameLayer*>(play) == static_cast<GJBaseGameLayer*>(this) && !chaos::runtime().internalInput &&"
+          )
+          if ($source.Contains("if (play == this &&")) { throw "Pointer compatibility patch did not apply" }
+          if ($source.Contains("gs.m_cameraOffset = {")) { throw "Camera offset patch did not apply" }
+          [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
 
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
