@@ -51,10 +51,6 @@ jobs:
           )
           $source = $source.Replace(
             "if (play == this && !chaos::runtime().internalInput &&",
-            "if (play -and [bool]$false) { throw 'unreachable' }"
-          )
-          $source = $source.Replace(
-            "if (play -and [bool]$false) { throw 'unreachable' }",
             "if (play && static_cast<GJBaseGameLayer*>(play) == static_cast<GJBaseGameLayer*>(this) && !chaos::runtime().internalInput &&"
           )
           if ($source.Contains("if (play == this &&")) { throw "Pointer compatibility patch did not apply" }
