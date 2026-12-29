@@ -38,6 +38,7 @@ if ($source.Contains("totalCategoryWeight") -or $source.Contains("int totalWeigh
 if (-not $source.Contains("candidates[static_cast<size_t>(randomInt(state, 0, static_cast<int>(candidates.size()) - 1))]")) { throw "Uniform selector patch failed" }
 $source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayer* clutterLayer = nullptr;")
 $source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayer::create();")
+if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) {
 $oldRestore = @'
     void restorePlayer(PlayerSnapshot& snapshot) {
         if (!snapshot.valid || !snapshot.player) return;
@@ -68,6 +69,7 @@ $source = $source.Replace($oldCalls, $newCalls)
 $source = $source.Replace("            if (!snapshot.valid || !p || p->m_isDead) return;", "            if (!isCurrentPlayer(play, snapshot) || !p || p->m_isDead) return;")
 $source = $source.Replace("    void applyComboPlayer(Runtime& state, Preset const& preset, ComboRecipe const& recipe) {", "    void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe) {")
 $source = $source.Replace("        applyComboPlayer(state, preset, recipe);", "        applyComboPlayer(play, state, preset, recipe);")
+}
 $required = @("bool isCurrentPlayer(PlayLayer* play", "restorePlayer(state.players[0], play)", "applyComboPlayer(play, state, preset, recipe)", "state.clutterLayer = cocos2d::CCLayer::create();")
 foreach ($needle in $required) { if (-not $source.Contains($needle)) { throw "Required safety patch missing: $needle" } }
 $forbidden = @("if (play == this &&", "gs.m_cameraOffset = {", "snapshot.lastJitter = {};", "snapshot.extraOffset = {};", "snapshot.lastJitter = {x, y};", "cocos2d::CCLayerColor* clutterLayer", "state.clutterLayer = cocos2d::CCLayerColor::create(")
