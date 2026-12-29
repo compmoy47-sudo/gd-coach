@@ -1,4 +1,4 @@
-# GD Chaos Mod v0.3.3
+# GD Chaos Mod v0.3.4
 
 Windows Geode mod for Geometry Dash 2.2091 / Geode 6.0.0.
 
@@ -11,7 +11,7 @@ Every enabled preset has the same probability of being selected, including Mayhe
 - **2,125 unique effect recipes**: 125 standalone effects plus 2,000 generated Mayhem combinations.
 - **10,625 intensity presets**: five strength tiers per unique recipe. Tiers are not counted as additional effects.
 - Every Mayhem recipe combines five independently selected behavior lanes: speed, camera, player appearance, input timing and screen treatment. The 2,000 recipe signatures are unique; no duplicate five-part recipe is generated.
-- Events are timed and followed by a short random break. Rarity weighting remains in place.
+- Events are timed and followed by a short random break. Rarity labels are descriptive only; they do not affect selection probability.
 
 ## Mayhem combinations
 
@@ -29,7 +29,7 @@ Examples include gear-shift speed + orbit camera + mirror player + echo input + 
 - When the queue is full, drops a synthetic press before a release; if no press can be removed, schedules a forced release on the next game tick.
 - Consumes the matching physical release for suppressed clicks, including when the effect ends before the key/button is released.
 - Uses bounded speed, zoom, player-scale and overlay values so a random recipe cannot push these values to an invalid range.
-- Balances event selection by category, so 2,000 Mayhem recipes do not drown out the original effects.
+- Selects every enabled preset uniformly; Mayhem has no extra category weight.
 - Cleaned up duplicate event labels and redundant player-scale restoration.
 
 ## Important limits
