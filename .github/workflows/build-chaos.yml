@@ -47,6 +47,14 @@ jobs:
           }
           Write-Host "Verified v0.3.1 source SHA-256: $actual"
 
+      - name: Apply player snapshot safety patch
+        shell: pwsh
+        run: |
+          git apply --whitespace=nowarn "chaos-mod/patches/player-snapshot-safety.patch"
+          if ($LASTEXITCODE -ne 0) { throw "Player snapshot safety patch failed to apply" }
+          $source = Get-Content -Raw "chaos-mod/src/main.cpp"
+          if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) { throw "Player snapshot safety patch verification failed" }
+
       - name: Apply compile compatibility fixes
         shell: pwsh
         run: |
