@@ -31,6 +31,7 @@ struct Settings {
     bool frameMonitor = true;
     bool logReport = true;
     bool warnSpikes = true;
+    bool timerResolution = false;
 };
 
 template <typename T, std::size_t N>
@@ -276,7 +277,7 @@ namespace win {
 
     void applySystemTuning() {
         bool enabled = systemTuningEnabled();
-        applyTimerResolution(enabled);
+        applyTimerResolution(enabled && g.settings.timerResolution);
         applyGameScheduling(enabled);
     }
 
