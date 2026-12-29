@@ -108,6 +108,7 @@ void refreshSettings() {
     g.settings.frameMonitor = mod->getSettingValue<bool>("frame-monitor");
     g.settings.logReport = mod->getSettingValue<bool>("log-report");
     g.settings.warnSpikes = mod->getSettingValue<bool>("warn-spikes");
+    g.settings.timerResolution = mod->getSettingValue<bool>("timer-resolution");
 }
 
 bool lowestLatencyProfile() {
