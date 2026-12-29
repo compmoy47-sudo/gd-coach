@@ -64,6 +64,34 @@
       "name": "Mayhem combo events",
       "description": "Allow 2,000 unique five-system combinations combining speed, camera, player, input and visual effects.",
       "default": true
+    },
+    "chaos-difficulty": {
+      "type": "string",
+      "name": "Chaos difficulty",
+      "description": "Controls available effect intensity tiers, effect duration, and downtime between events.",
+      "default": "normal",
+      "options": [
+        {
+          "name": "Easy — tiers I–II",
+          "value": "easy"
+        },
+        {
+          "name": "Normal — tiers I–III",
+          "value": "normal"
+        },
+        {
+          "name": "Insanity — tiers I–IV",
+          "value": "insane"
+        },
+        {
+          "name": "Hell — tiers II–V",
+          "value": "hell"
+        },
+        {
+          "name": "Absolute Chaos — all tiers",
+          "value": "absolute"
+        }
+      ]
     }
   }
 }
