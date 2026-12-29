@@ -1,101 +1,343 @@
+#define NOMINMAX
 #include <Geode/Geode.hpp>
-#include <array>
+#include <Geode/modify/CCDirector.hpp>
+#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+
+#ifdef GEODE_IS_WINDOWS
+#include <Windows.h>
+#include <avrt.h>
+#include <mmsystem.h>
+#include <gl/GL.h>
+#endif
 
 using namespace geode::prelude;
 
 namespace {
 using Clock = std::chrono::steady_clock;
-struct Metrics {
-    std::array<float, 240> frames{};
-    std::array<double, 120> inputs{};
-    size_t framePos = 0, frameCount = 0, inputPos = 0, inputCount = 0;
-    Clock::time_point lastInput{}, lastReport{};
-    uint64_t inputEvents = 0, spikeCount = 0;
-    bool hadInput = false;
-    float worstFrame = 0.f;
 
-    void frame(float dt) {
-        if (!std::isfinite(dt) || dt <= 0.f || dt > 1.f) return;
-        frames[framePos] = dt;
-        framePos = (framePos + 1) % frames.size();
-        frameCount = std::min(frameCount + 1, frames.size());
-        worstFrame = std::max(worstFrame, dt);
-        if (dt > .025f) ++spikeCount;
+enum class Profile : std::uint8_t { Off, Balanced, LowestLatency, Performance };
+
+struct Settings {
+    Profile profile = Profile::LowestLatency;
+    bool reduceParticles = false;
+    bool inputMonitor = true;
+    bool frameMonitor = true;
+    bool logReport = true;
+    bool warnSpikes = true;
+};
+
+template <typename T, std::size_t N>
+struct SampleRing {
+    std::array<T, N> values{};
+    std::size_t next = 0;
+    std::size_t count = 0;
+
+    void push(T value) {
+        values[next] = value;
+        next = (next + 1) % N;
+        count = std::min(count + 1, N);
     }
-    void input(Clock::time_point now) {
-        if (hadInput) {
-            double ms = std::chrono::duration<double, std::milli>(now - lastInput).count();
-            if (ms >= 0.0 && ms < 60000.0) {
-                inputs[inputPos] = ms;
-                inputPos = (inputPos + 1) % inputs.size();
-                inputCount = std::min(inputCount + 1, inputs.size());
-            }
-        }
-        lastInput = now;
-        hadInput = true;
-        ++inputEvents;
-    }
-    float avgFrameMs() const {
-        if (!frameCount) return 0.f;
-        float sum = 0.f;
-        for (size_t i = 0; i < frameCount; ++i) sum += frames[i];
-        return sum * 1000.f / static_cast<float>(frameCount);
-    }
-    float p95FrameMs() const {
-        if (!frameCount) return 0.f;
-        auto copy = frames;
-        std::sort(copy.begin(), copy.begin() + frameCount);
-        auto idx = static_cast<size_t>(std::ceil(frameCount * .95)) - 1;
-        return copy[idx] * 1000.f;
-    }
-    double avgInputInterval() const {
-        if (!inputCount) return 0.0;
+
+    double average() const {
+        if (!count) return 0.0;
         double sum = 0.0;
-        for (size_t i = 0; i < inputCount; ++i) sum += inputs[i];
-        return sum / static_cast<double>(inputCount);
+        for (std::size_t i = 0; i < count; ++i) sum += static_cast<double>(values[i]);
+        return sum / static_cast<double>(count);
+    }
+
+    double percentile95() const {
+        if (!count) return 0.0;
+        std::array<T, N> sorted{};
+        for (std::size_t i = 0; i < count; ++i) sorted[i] = values[i];
+        std::sort(sorted.begin(), sorted.begin() + static_cast<std::ptrdiff_t>(count));
+        std::size_t index = static_cast<std::size_t>(std::ceil(static_cast<double>(count) * 0.95)) - 1;
+        return static_cast<double>(sorted[index]);
+    }
+
+    T maximum() const {
+        T result{};
+        for (std::size_t i = 0; i < count; ++i) result = std::max(result, values[i]);
+        return result;
     }
 };
-Metrics g;
-bool enabled(char const* key) { return Mod::get()->getSettingValue<bool>(key); }
-void report() {
-    auto now = Clock::now();
-    if (g.lastReport.time_since_epoch().count() != 0 &&
-        std::chrono::duration<float>(now - g.lastReport).count() < 5.f) return;
-    g.lastReport = now;
-    if (!enabled("log-report")) return;
-    float avg = g.avgFrameMs();
-    float fps = avg > 0.f ? 1000.f / avg : 0.f;
-    log::info("[GD Low Latency] frame avg={:.2f}ms p95={:.2f}ms worst={:.2f}ms (~{:.1f} FPS), spikes(>25ms)={}, input callbacks={}, mean interval={:.2f}ms",
-        avg, g.p95FrameMs(), g.worstFrame * 1000.f, fps, g.spikeCount,
-        g.inputEvents, g.avgInputInterval());
-    g.worstFrame = 0.f;
-    g.spikeCount = 0;
-}
+
+struct Runtime {
+    Settings settings{};
+    Clock::time_point lastSettingsRead{};
+    Clock::time_point lastFrame{};
+    Clock::time_point lastInput{};
+    Clock::time_point lastWarning{};
+    Clock::time_point lastReport{};
+    bool inputPending = false;
+    SampleRing<double, 240> frameMs;
+    SampleRing<double, 120> inputToDrawMs;
+    SampleRing<double, 120> gpuDrainMs;
+    std::uint64_t frameSpikes = 0;
+    std::uint64_t inputSamples = 0;
+    std::uint64_t gpuDrains = 0;
+    double worstFrameMs = 0.0;
+};
+
+Runtime g;
+
+Profile parseProfile(std::string const& value) {
+    if (value == "Off") return Profile::Off;
+    if (value == "Balanced") return Profile::Balanced;
+    if (value == "Performance") return Profile::Performance;
+    return Profile::LowestLatency;
 }
 
-class $modify(LowLatencyPlayLayer, PlayLayer) {
-    void update(float dt) {
-        if (enabled("frame-monitor")) {
-            g.frame(dt);
-            if (dt > .025f && enabled("warn-spikes"))
-                log::warn("[GD Low Latency] Frame spike: {:.2f} ms", dt * 1000.f);
-            report();
+void refreshSettings() {
+    auto now = Clock::now();
+    if (g.lastSettingsRead.time_since_epoch().count() != 0 &&
+        std::chrono::duration<double>(now - g.lastSettingsRead).count() < 0.5) return;
+    g.lastSettingsRead = now;
+
+    auto mod = Mod::get();
+    g.settings.profile = parseProfile(mod->getSettingValue<std::string>("latency-profile"));
+    g.settings.reduceParticles = mod->getSettingValue<bool>("reduce-particles");
+    g.settings.inputMonitor = mod->getSettingValue<bool>("input-monitor");
+    g.settings.frameMonitor = mod->getSettingValue<bool>("frame-monitor");
+    g.settings.logReport = mod->getSettingValue<bool>("log-report");
+    g.settings.warnSpikes = mod->getSettingValue<bool>("warn-spikes");
+}
+
+bool lowestLatencyProfile() {
+    return g.settings.profile == Profile::LowestLatency;
+}
+
+bool systemTuningEnabled() {
+    return g.settings.profile == Profile::LowestLatency ||
+           g.settings.profile == Profile::Performance;
+}
+
+void noteInput() {
+    if (!g.settings.inputMonitor) return;
+    g.lastInput = Clock::now();
+    g.inputPending = true;
+}
+
+void recordFrameStart(Clock::time_point now) {
+    if (g.settings.frameMonitor && g.lastFrame.time_since_epoch().count() != 0) {
+        double ms = std::chrono::duration<double, std::milli>(now - g.lastFrame).count();
+        if (std::isfinite(ms) && ms > 0.0 && ms < 1000.0) {
+            g.frameMs.push(ms);
+            g.worstFrameMs = std::max(g.worstFrameMs, ms);
+            if (ms > 25.0) {
+                ++g.frameSpikes;
+                if (g.settings.warnSpikes &&
+                    (g.lastWarning.time_since_epoch().count() == 0 ||
+                     std::chrono::duration<double>(now - g.lastWarning).count() >= 1.0)) {
+                    g.lastWarning = now;
+                    log::warn("[GD Low Latency] Frame spike: {:.2f} ms", ms);
+                }
+            }
         }
-        PlayLayer::update(dt);
+    }
+
+    if (g.settings.inputMonitor && g.inputPending) {
+        double ms = std::chrono::duration<double, std::milli>(now - g.lastInput).count();
+        if (std::isfinite(ms) && ms >= 0.0 && ms < 1000.0) {
+            g.inputToDrawMs.push(ms);
+            ++g.inputSamples;
+        }
+        g.inputPending = false;
+    }
+    g.lastFrame = now;
+}
+
+void reportIfDue() {
+    auto now = Clock::now();
+    if (!g.settings.logReport) return;
+    if (g.lastReport.time_since_epoch().count() != 0 &&
+        std::chrono::duration<double>(now - g.lastReport).count() < 5.0) return;
+    g.lastReport = now;
+
+    log::info(
+        "[GD Low Latency] frame avg={:.2f}ms p95={:.2f}ms worst={:.2f}ms; "
+        "input→draw avg={:.2f}ms p95={:.2f}ms (n={}); GPU queue drain avg={:.2f}ms p95={:.2f}ms (n={}); spikes={}",
+        g.frameMs.average(), g.frameMs.percentile95(), g.worstFrameMs,
+        g.inputToDrawMs.average(), g.inputToDrawMs.percentile95(), g.inputSamples,
+        g.gpuDrainMs.average(), g.gpuDrainMs.percentile95(), g.gpuDrains,
+        g.frameSpikes
+    );
+    g.worstFrameMs = 0.0;
+    g.frameSpikes = 0;
+    g.inputSamples = 0;
+    g.gpuDrains = 0;
+}
+
+#ifdef GEODE_IS_WINDOWS
+namespace win {
+    using SwapIntervalFn = BOOL (WINAPI*)(int);
+    using GetSwapIntervalFn = int (WINAPI*)();
+
+    SwapIntervalFn setSwapInterval = nullptr;
+    GetSwapIntervalFn getSwapInterval = nullptr;
+    bool swapFunctionsResolved = false;
+    bool swapControlUnavailableLogged = false;
+    bool vsyncOverrideActive = false;
+    int originalSwapInterval = 1;
+
+    bool timerResolutionActive = false;
+    HANDLE mmcssHandle = nullptr;
+    DWORD mmcssThreadId = 0;
+    bool mmcssFailureLogged = false;
+
+    bool hasCurrentGLContext() {
+        return wglGetCurrentContext() != nullptr;
+    }
+
+    void resolveSwapFunctions() {
+        if (swapFunctionsResolved || !hasCurrentGLContext()) return;
+        swapFunctionsResolved = true;
+        setSwapInterval = reinterpret_cast<SwapIntervalFn>(wglGetProcAddress("wglSwapIntervalEXT"));
+        getSwapInterval = reinterpret_cast<GetSwapIntervalFn>(wglGetProcAddress("wglGetSwapIntervalEXT"));
+        if ((!setSwapInterval || !getSwapInterval) && !swapControlUnavailableLogged) {
+            swapControlUnavailableLogged = true;
+            log::warn("[GD Low Latency] WGL_EXT_swap_control is unavailable; VSync cannot be changed by this mod.");
+        }
+    }
+
+    void applyVsyncOverride(bool disableVsync) {
+        if (!hasCurrentGLContext()) return;
+        resolveSwapFunctions();
+        if (!setSwapInterval || !getSwapInterval) return;
+
+        if (disableVsync && !vsyncOverrideActive) {
+            originalSwapInterval = getSwapInterval();
+            if (setSwapInterval(0)) {
+                vsyncOverrideActive = true;
+                log::info("[GD Low Latency] VSync disabled for the current OpenGL context (previous interval {}).", originalSwapInterval);
+            }
+            else {
+                log::warn("[GD Low Latency] Windows driver rejected the VSync override.");
+            }
+        }
+        else if (!disableVsync && vsyncOverrideActive) {
+            if (setSwapInterval(originalSwapInterval)) {
+                vsyncOverrideActive = false;
+                log::info("[GD Low Latency] Restored the previous VSync interval ({}).", originalSwapInterval);
+            }
+        }
+    }
+
+    void applyTimerResolution(bool enabled) {
+        if (enabled && !timerResolutionActive) {
+            if (timeBeginPeriod(1) == TIMERR_NOERROR) {
+                timerResolutionActive = true;
+                log::info("[GD Low Latency] Requested 1 ms timer resolution.");
+            }
+            else log::warn("[GD Low Latency] Windows rejected the 1 ms timer resolution request.");
+        }
+        else if (!enabled && timerResolutionActive) {
+            if (timeEndPeriod(1) == TIMERR_NOERROR) timerResolutionActive = false;
+        }
+    }
+
+    void applyGameScheduling(bool enabled) {
+        DWORD currentThread = GetCurrentThreadId();
+        if (enabled && !mmcssHandle) {
+            DWORD taskIndex = 0;
+            HANDLE handle = AvSetMmThreadCharacteristicsW(L"Games", &taskIndex);
+            if (handle) {
+                if (AvSetMmThreadPriority(handle, AVRT_PRIORITY_NORMAL)) {
+                    mmcssHandle = handle;
+                    mmcssThreadId = currentThread;
+                    log::info("[GD Low Latency] Registered the game thread with Windows MMCSS (Games task).");
+                }
+                else {
+                    AvRevertMmThreadCharacteristics(handle);
+                    if (!mmcssFailureLogged) {
+                        mmcssFailureLogged = true;
+                        log::warn("[GD Low Latency] MMCSS Games task was found, but thread priority registration failed.");
+                    }
+                }
+            }
+            else if (!mmcssFailureLogged) {
+                mmcssFailureLogged = true;
+                log::warn("[GD Low Latency] Windows MMCSS Games task is unavailable; continuing without thread scheduling changes.");
+            }
+        }
+        else if (!enabled && mmcssHandle && mmcssThreadId == currentThread) {
+            AvRevertMmThreadCharacteristics(mmcssHandle);
+            mmcssHandle = nullptr;
+            mmcssThreadId = 0;
+            log::info("[GD Low Latency] Restored normal Windows scheduling for the game thread.");
+        }
+    }
+
+    void applySystemTuning() {
+        bool enabled = systemTuningEnabled();
+        applyTimerResolution(enabled);
+        applyGameScheduling(enabled);
+    }
+
+    void drainGpuQueue() {
+        if (!lowestLatencyProfile() || !hasCurrentGLContext()) return;
+        auto start = Clock::now();
+        glFinish();
+        double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        if (std::isfinite(ms) && ms >= 0.0 && ms < 1000.0) {
+            g.gpuDrainMs.push(ms);
+            ++g.gpuDrains;
+        }
+    }
+}
+#endif
+}
+
+class $modify(LowLatencyDirector, CCDirector) {
+    void drawScene() {
+        refreshSettings();
+#ifdef GEODE_IS_WINDOWS
+        win::applySystemTuning();
+        win::applyVsyncOverride(lowestLatencyProfile());
+#endif
+        auto now = Clock::now();
+        recordFrameStart(now);
+
+        CCDirector::drawScene();
+
+#ifdef GEODE_IS_WINDOWS
+        win::drainGpuQueue();
+#endif
+        reportIfDue();
     }
 };
 
 class $modify(LowLatencyBaseLayer, GJBaseGameLayer) {
     void handleButton(bool down, int button, bool player1) {
-        if (down && enabled("input-monitor")) g.input(Clock::now());
+        if (down) noteInput();
         GJBaseGameLayer::handleButton(down, button, player1);
     }
 };
 
+class $modify(LowLatencyParticles, CCParticleSystemQuad) {
+    void draw() {
+        if (g.settings.reduceParticles) return;
+        CCParticleSystemQuad::draw();
+    }
+};
+
 $on_mod(Loaded) {
-    log::info("GD Low Latency v1.0.0 loaded. Diagnostics are observational; no physics or input timing is modified.");
+    refreshSettings();
+    log::info(
+        "GD Low Latency v1.1.0 loaded. Profile: {}. No game physics or input timing is modified.",
+        static_cast<int>(g.settings.profile)
+    );
+}
+
+$on_mod(Unloaded) {
+#ifdef GEODE_IS_WINDOWS
+    win::applyVsyncOverride(false);
+    win::applyTimerResolution(false);
+    win::applyGameScheduling(false);
+#endif
 }
