@@ -1,40 +1,18 @@
 {
   "geode": "6.0.0",
-  "gd": {
-    "win": "2.2091"
-  },
-  "id": "gdcoach.coach",
-  "name": "GD Coach",
-  "version": "v0.5.6",
+  "gd": { "win": "2.2091" },
+  "id": "compmoy47.low-latency",
+  "name": "GD Low Latency",
+  "version": "v1.0.0",
   "developer": "compmoy47-sudo",
-  "description": "A Geometry Dash skill coach with mode and difficulty selection with portal-based analysis of downloaded levels.",
-  "tags": [
-    "utility",
-    "offline"
-  ],
-  "links": {
-    "source": "https://github.com/compmoy47-sudo/gd-coach"
-  },
+  "description": "Lightweight input and frame-pacing diagnostics with safe low-overhead mode.",
+  "tags": ["utility", "performance", "offline"],
+  "links": { "source": "https://github.com/compmoy47-sudo/gd-coach/tree/low-latency" },
   "settings": {
-    "open-menu": {
-      "type": "keybind",
-      "name": "Open GD Coach",
-      "description": "Open the player dashboard, death map and coaching insights.",
-      "default": "F6",
-      "category": "universal"
-    },
-    "track-sessions": {
-      "type": "bool",
-      "name": "Track gameplay sessions",
-      "description": "Save local gameplay statistics and progress-band death data.",
-      "default": true
-    },
-    "track-practice": {
-      "type": "bool",
-      "name": "Track practice mode separately",
-      "description": "Count practice attempts and deaths separately from normal attempts.",
-      "default": true,
-      "enable-if": "track-sessions"
-    }
+    "input-monitor": { "type": "bool", "name": "Input diagnostics", "description": "Measure intervals between registered input callbacks. This is not physical mouse-to-screen latency.", "default": true, "category": "general" },
+    "frame-monitor": { "type": "bool", "name": "Frame pacing diagnostics", "description": "Measure update frame-time spikes and approximate FPS.", "default": true, "category": "general" },
+    "low-overhead": { "type": "bool", "name": "Low-overhead mode", "description": "Keep diagnostics lightweight and avoid per-frame UI or file writes.", "default": true, "category": "general" },
+    "log-report": { "type": "bool", "name": "Periodic report in Geode log", "description": "Print a compact report every 5 seconds while a level is active.", "default": true, "category": "general" },
+    "warn-spikes": { "type": "bool", "name": "Warn about frame spikes", "description": "Log frame updates longer than 25 ms.", "default": true, "category": "general" }
   }
 }
