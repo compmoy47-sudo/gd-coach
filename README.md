@@ -5,7 +5,7 @@ Standalone Geode mod for Geometry Dash 2.2091 on Windows (Geode 6.0.0).
 ## Real latency controls
 - **Lowest Latency profile:** requests VSync interval 0 through WGL_EXT_swap_control, then calls `glFinish()` after the scene has been submitted. This attempts to stop the graphics driver from building a long queue of frames ahead of the display. It can reduce input-to-screen delay, but can also reduce FPS or cause uneven pacing when the GPU is already struggling.
 - **Windows Games scheduling:** registers the game's render thread with MMCSS under the built-in Games task. Windows MMCSS is designed to give time-sensitive multimedia/game work prioritized CPU access without using real-time priority.
-- **1 ms timer request:** asks Windows for finer timer wakeups while an active tuning profile is selected.
+- **Optional 1 ms timer request:** an advanced opt-in for games that rely on timer waits. It is off by default because it can increase scheduler activity and power use.
 - **Optional particle reduction:** skips particle rendering to lower GPU load on effects-heavy levels. Visual particle effects disappear, but game physics and input are untouched.
 
 ## Profiles
@@ -19,7 +19,7 @@ Standalone Geode mod for Geometry Dash 2.2091 on Windows (Geode 6.0.0).
 - Time from registered game input callback to the next draw start. This is not physical mouse-to-screen latency.
 - Time spent waiting in `glFinish()`, a useful clue about outstanding GPU work, not a direct display-latency measurement.
 
-No background threads, input queues, sleeps, physics edits, FPS-cap edits, registry edits, or real-time process priorities are used. Windows changes are reverted when the profile is switched off or the mod unloads.
+No background threads, input queues, sleeps, physics edits, FPS-cap edits, registry edits, or real-time process priorities are used. Switching the profile to Off restores the previous VSync interval and removes MMCSS/timer requests while the game is running. Windows also releases the process/thread registrations when Geometry Dash exits.
 
 ## Build
 GitHub Actions builds an installable `.geode` artifact for Windows. See the Actions tab on the `low-latency` branch.
