@@ -93,10 +93,19 @@ jobs:
       - name: Apply player snapshot safety patch
         shell: pwsh
         run: |
-          git apply --whitespace=nowarn "chaos-mod/patches/player-snapshot-safety.patch"
-          if ($LASTEXITCODE -ne 0) { throw "Player snapshot safety patch failed to apply" }
           $source = Get-Content -Raw "chaos-mod/src/main.cpp"
-          if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) { throw "Player snapshot safety patch verification failed" }
+          $oldRestore = "    void restorePlayer(PlayerSnapshot& snapshot) {`n        if (!snapshot.valid || !snapshot.player) return;`n"
+          $newRestore = "    bool isCurrentPlayer(PlayLayer* play, PlayerSnapshot const& snapshot) {`n        return play && snapshot.valid && snapshot.player &&`n            (play->m_player1 == snapshot.player || play->m_player2 == snapshot.player);`n    }`n`n    void restorePlayer(PlayerSnapshot& snapshot, PlayLayer* play) {`n        // PlayerObject instances can be replaced during dual-mode transitions or resets.`n        // Compare pointer identity before dereferencing a cached snapshot pointer.`n        if (!isCurrentPlayer(play, snapshot)) {`n            snapshot = {};`n            return;`n        }`n"
+          if (-not $source.Contains($oldRestore)) { throw "Player restore patch anchor missing" }
+          $source = $source.Replace($oldRestore, $newRestore)
+          $source = $source.Replace("        restorePlayer(state.players[0]);`n        restorePlayer(state.players[1]);", "        restorePlayer(state.players[0], play);`n        restorePlayer(state.players[1], play);")
+          $source = $source.Replace("            if (!snapshot.valid || !p || p->m_isDead) return;", "            if (!isCurrentPlayer(play, snapshot) || !p || p->m_isDead) return;")
+          $source = $source.Replace("    void applyComboPlayer(Runtime& state, Preset const& preset, ComboRecipe const& recipe) {", "    void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe) {")
+          $source = $source.Replace("        applyComboPlayer(state, preset, recipe);", "        applyComboPlayer(play, state, preset, recipe);")
+          if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) { throw "Player snapshot helper missing after patch" }
+          if (-not $source.Contains("restorePlayer(state.players[0], play)")) { throw "Player restore call patch missing" }
+          if (-not $source.Contains("applyComboPlayer(play, state, preset, recipe)")) { throw "Combo player patch missing" }
+          [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
 
       - name: Upload restored source for audit
         uses: actions/upload-artifact@v4
