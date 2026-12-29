@@ -1,20 +1,33 @@
 {
   "geode": "6.0.0",
-  "gd": { "win": "2.2091" },
+  "gd": {
+    "win": "2.2091"
+  },
   "id": "compmoy47.low-latency",
   "name": "GD Low Latency",
   "version": "v1.1.0",
   "developer": "compmoy47-sudo",
   "description": "Windows-focused Geometry Dash latency reduction: GPU queue control, VSync override, MMCSS scheduling, timer resolution and lightweight diagnostics.",
-  "tags": ["utility", "performance", "offline"],
-  "links": { "source": "https://github.com/compmoy47-sudo/gd-coach/tree/low-latency" },
+  "tags": [
+    "utility",
+    "performance",
+    "offline"
+  ],
+  "links": {
+    "source": "https://github.com/compmoy47-sudo/gd-coach/tree/low-latency"
+  },
   "settings": {
     "latency-profile": {
       "type": "string",
       "name": "Latency profile",
       "description": "Lowest Latency disables VSync and drains the GPU queue after each frame. This can lower input-to-screen delay but can reduce FPS on a weak GPU. Balanced keeps VSync and the GPU queue unchanged. Performance adds Windows game scheduling and timer tuning without forcing a GPU wait.",
       "default": "Lowest Latency",
-      "one-of": ["Off", "Balanced", "Lowest Latency", "Performance"]
+      "one-of": [
+        "Off",
+        "Balanced",
+        "Lowest Latency",
+        "Performance"
+      ]
     },
     "reduce-particles": {
       "type": "bool",
@@ -45,6 +58,12 @@
       "name": "Warn about frame spikes",
       "description": "Log frame intervals above 25 ms, throttled to one warning per second.",
       "default": true
+    },
+    "timer-resolution": {
+      "type": "bool",
+      "name": "Experimental 1 ms timer request",
+      "description": "Optional legacy Windows timer-resolution request. Can improve wake-up precision in games that wait on timers, but can increase scheduler activity and power use. MMCSS game scheduling is separate and preferred.",
+      "default": false
     }
   }
 }
