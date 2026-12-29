@@ -3,16 +3,48 @@
   "gd": { "win": "2.2091" },
   "id": "compmoy47.low-latency",
   "name": "GD Low Latency",
-  "version": "v1.0.0",
+  "version": "v1.1.0",
   "developer": "compmoy47-sudo",
-  "description": "Lightweight input and frame-pacing diagnostics with safe low-overhead mode.",
+  "description": "Windows-focused Geometry Dash latency reduction: GPU queue control, VSync override, MMCSS scheduling, timer resolution and lightweight diagnostics.",
   "tags": ["utility", "performance", "offline"],
   "links": { "source": "https://github.com/compmoy47-sudo/gd-coach/tree/low-latency" },
   "settings": {
-    "input-monitor": { "type": "bool", "name": "Input diagnostics", "description": "Measure intervals between registered input callbacks. This is not physical mouse-to-screen latency.", "default": true, "category": "general" },
-    "frame-monitor": { "type": "bool", "name": "Frame pacing diagnostics", "description": "Measure update frame-time spikes and approximate FPS.", "default": true, "category": "general" },
-    "low-overhead": { "type": "bool", "name": "Low-overhead mode", "description": "Keep diagnostics lightweight and avoid per-frame UI or file writes.", "default": true, "category": "general" },
-    "log-report": { "type": "bool", "name": "Periodic report in Geode log", "description": "Print a compact report every 5 seconds while a level is active.", "default": true, "category": "general" },
-    "warn-spikes": { "type": "bool", "name": "Warn about frame spikes", "description": "Log frame updates longer than 25 ms.", "default": true, "category": "general" }
+    "latency-profile": {
+      "type": "string",
+      "name": "Latency profile",
+      "description": "Lowest Latency disables VSync and drains the GPU queue after each frame. This can lower input-to-screen delay but can reduce FPS on a weak GPU. Balanced keeps VSync and the GPU queue unchanged. Performance adds Windows game scheduling and timer tuning without forcing a GPU wait.",
+      "default": "Lowest Latency",
+      "one-of": ["Off", "Balanced", "Lowest Latency", "Performance"]
+    },
+    "reduce-particles": {
+      "type": "bool",
+      "name": "Hide particle effects",
+      "description": "Skip particle rendering to reduce GPU load on effects-heavy levels. Visual effects disappear; gameplay physics and input are unchanged.",
+      "default": false
+    },
+    "input-monitor": {
+      "type": "bool",
+      "name": "Measure input-to-draw delay",
+      "description": "Measure time from the game's registered input callback to the next frame's draw start. This is game-side timing, not physical mouse-to-screen latency.",
+      "default": true
+    },
+    "frame-monitor": {
+      "type": "bool",
+      "name": "Measure frame pacing",
+      "description": "Track frame interval average, p95 and worst frame using a fixed-size buffer.",
+      "default": true
+    },
+    "log-report": {
+      "type": "bool",
+      "name": "Write diagnostics to Geode log",
+      "description": "Print compact statistics every 5 seconds. Disable this for the absolute smallest mod overhead.",
+      "default": true
+    },
+    "warn-spikes": {
+      "type": "bool",
+      "name": "Warn about frame spikes",
+      "description": "Log frame intervals above 25 ms, throttled to one warning per second.",
+      "default": true
+    }
   }
 }
