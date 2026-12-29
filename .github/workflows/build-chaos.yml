@@ -90,6 +90,13 @@ jobs:
 
           [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
 
+      - name: Upload restored source for audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: GD-Chaos-Mod-source-audit
+          path: chaos-mod/src/main.cpp
+          if-no-files-found: error
+
       - name: Build Geode mod
         uses: geode-sdk/build-geode-mod@main
         with:
