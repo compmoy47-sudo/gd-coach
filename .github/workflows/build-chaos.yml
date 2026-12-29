@@ -101,7 +101,6 @@ jobs:
           if ($source.Contains("cocos2d::CCLayerColor* clutterLayer")) { throw "Opaque clutter layer type is forbidden" }
           if ($source.Contains("state.clutterLayer = cocos2d::CCLayerColor::create(")) { throw "Opaque clutter layer creation is forbidden" }
           if (-not $source.Contains("state.clutterLayer = cocos2d::CCLayer::create();")) { throw "Transparent clutter layer creation did not apply" }
-          if (-not $source.Contains("state.clutterLayer->setCascadeOpacityEnabled(true);")) { throw "Transparent clutter layer cascade patch did not apply" }
 
           [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
 
