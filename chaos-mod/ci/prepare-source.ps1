@@ -39,10 +39,7 @@ if (-not $source.Contains("candidates[static_cast<size_t>(randomInt(state, 0, st
 $source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayer* clutterLayer = nullptr;")
 $source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayer::create();")
 if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) {
-$oldRestore = @'
-    void restorePlayer(PlayerSnapshot& snapshot) {
-        if (!snapshot.valid || !snapshot.player) return;
-'@
+$restorePattern = '(?s)void restorePlayer\(PlayerSnapshot& snapshot\)\s*\{\s*if\s*\(!snapshot\.valid\s*\|\|\s*!snapshot\.player\)\s*return;\s*'
 $newRestore = @'
     bool isCurrentPlayer(PlayLayer* play, PlayerSnapshot const& snapshot) {
         return play && snapshot.valid && snapshot.player &&
@@ -55,21 +52,17 @@ $newRestore = @'
             return;
         }
 '@
-if (-not $source.Contains($oldRestore)) { throw "Player restore patch anchor missing" }
-$source = $source.Replace($oldRestore, $newRestore)
-$oldCalls = @'
-        restorePlayer(state.players[0]);
-        restorePlayer(state.players[1]);
-'@
+if (-not [regex]::IsMatch($source, $restorePattern)) { throw "Player restore function pattern missing" }
+$source = [regex]::Replace($source, $restorePattern, $newRestore, 1)
+$oldCallsPattern = 'restorePlayer\(state\.players\[0\]\);\s*restorePlayer\(state\.players\[1\]\);'
 $newCalls = @'
-        restorePlayer(state.players[0], play);
+restorePlayer(state.players[0], play);
         restorePlayer(state.players[1], play);
 '@
-$source = $source.Replace($oldCalls, $newCalls)
-$source = $source.Replace("            if (!snapshot.valid || !p || p->m_isDead) return;", "            if (!isCurrentPlayer(play, snapshot) || !p || p->m_isDead) return;")
-$source = $source.Replace("    void applyComboPlayer(Runtime& state, Preset const& preset, ComboRecipe const& recipe) {", "    void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe) {")
-$source = $source.Replace("        applyComboPlayer(state, preset, recipe);", "        applyComboPlayer(play, state, preset, recipe);")
-}
+$source = [regex]::Replace($source, $oldCallsPattern, $newCalls, 1)
+$source = [regex]::Replace($source, 'if\s*\(!snapshot\.valid\s*\|\|\s*!p\s*\|\|\s*p->m_isDead\)\s*return;', 'if (!isCurrentPlayer(play, snapshot) || !p || p->m_isDead) return;', 1)
+$source = [regex]::Replace($source, 'void applyComboPlayer\(Runtime& state, Preset const& preset, ComboRecipe const& recipe\)', 'void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe)', 1)
+$source = [regex]::Replace($source, 'applyComboPlayer\(state, preset, recipe\);', 'applyComboPlayer(play, state, preset, recipe);', 1)
 $required = @("bool isCurrentPlayer(PlayLayer* play", "restorePlayer(state.players[0], play)", "applyComboPlayer(play, state, preset, recipe)", "state.clutterLayer = cocos2d::CCLayer::create();")
 foreach ($needle in $required) { if (-not $source.Contains($needle)) { throw "Required safety patch missing: $needle" } }
 $forbidden = @("if (play == this &&", "gs.m_cameraOffset = {", "snapshot.lastJitter = {};", "snapshot.extraOffset = {};", "snapshot.lastJitter = {x, y};", "cocos2d::CCLayerColor* clutterLayer", "state.clutterLayer = cocos2d::CCLayerColor::create(")
