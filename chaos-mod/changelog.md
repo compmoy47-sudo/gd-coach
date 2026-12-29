@@ -1,3 +1,7 @@
+## v0.3.2
+- Added player-pointer identity checks before applying or restoring cached player snapshots; stale snapshots are discarded safely when GD replaces a player object.
+- Synchronized the CMake project version with the Geode package version.
+
 ## v0.3.1
 - Prioritized input-release events when the delayed-input queue reaches capacity.
 - Added a forced-release fallback on the next game tick if a release cannot be queued.
