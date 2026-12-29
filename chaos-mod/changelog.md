@@ -1,3 +1,8 @@
+## v0.3.4
+- Removed category and rarity weighting from effect selection: every enabled preset, including every Mayhem combination and intensity tier, now has the same probability.
+- Kept rarity tier names and labels (Common through Cursed); rarity is descriptive and no longer changes drop chance.
+- Removed the consecutive-repeat exclusion so selection remains a true uniform random draw.
+
 ## v0.3.3
 - Fixed the permanent black-screen bug: the overlay container is now a transparent `CCLayer`, not a full-screen black `CCLayerColor` whose opacity was raised during cleanup.
 - Preserved cascade opacity for child overlay effects.
