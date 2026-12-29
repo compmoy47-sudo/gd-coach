@@ -17,7 +17,7 @@ Examples include gear-shift speed + orbit camera + mirror player + echo input + 
 
 ## Reliability work
 
-- Uses a transparent `CCLayer` as the overlay container; cleanup opacity no longer turns an empty full-screen layer into an opaque black rectangle.
+- Uses a transparent `CCLayer` as the overlay container; cleanup opacity no longer turns an empty full-screen layer into an opaque black rectangle. The parent still cascades opacity to child decorations.
 
 - Validates cached player-object pointers against the current PlayLayer players before reading or restoring them, discarding stale snapshots if Geometry Dash replaces a player object.
 - Tracks injected held inputs per player and button; releases every injected hold when an event ends, Chaos is disabled, the level resets, or the level exits.
