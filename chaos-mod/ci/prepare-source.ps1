@@ -68,5 +68,44 @@ $required = @("bool isCurrentPlayer(PlayLayer* play", "restorePlayer(state.playe
 foreach ($needle in $required) { if (-not $source.Contains($needle)) { throw "Required safety patch missing: $needle" } }
 $forbidden = @("if (play == this &&", "gs.m_cameraOffset = {", "snapshot.lastJitter = {};", "snapshot.extraOffset = {};", "snapshot.lastJitter = {x, y};", "cocos2d::CCLayerColor* clutterLayer", "cocos2d::CCLayer* clutterLayer", "state.clutterLayer = cocos2d::CCLayer::create()", "state.clutterLayer = cocos2d::CCLayerColor::create(")
 foreach ($needle in $forbidden) { if ($source.Contains($needle)) { throw "Forbidden unpatched code remains: $needle" } }
+$difficultyHelpers = @'
+    int chaosDifficulty() {
+        auto value = Mod::get()->getSettingValue<std::string>("chaos-difficulty");
+        if (value == "easy") return 0;
+        if (value == "insane") return 2;
+        if (value == "hell") return 3;
+        if (value == "absolute") return 4;
+        return 1;
+    }
+
+    bool difficultyAllows(Preset const& preset) {
+        switch (chaosDifficulty()) {
+            case 0: return preset.tier <= 2;
+            case 1: return preset.tier <= 3;
+            case 2: return preset.tier <= 4;
+            case 3: return preset.tier >= 2;
+            default: return true;
+        }
+    }
+
+    float difficultyDurationScale() {
+        static constexpr float values[] = {0.86f, 1.0f, 1.12f, 1.22f, 1.34f};
+        return values[chaosDifficulty()];
+    }
+
+    float difficultyBreakScale() {
+        static constexpr float values[] = {1.25f, 1.0f, 0.82f, 0.68f, 0.52f};
+        return values[chaosDifficulty()];
+    }
+'@
+$anchor = "    const char* tierName(int tier) {"
+if (-not $source.Contains($anchor)) { throw "Difficulty helper insertion anchor missing" }
+if (-not $source.Contains("int chaosDifficulty()")) { $source = $source.Replace($anchor, $difficultyHelpers + [Environment]::NewLine + $anchor) }
+$source = $source.Replace("if (categoryEnabled(preset.category)) candidates.push_back(i);", "if (categoryEnabled(preset.category) && difficultyAllows(preset)) candidates.push_back(i);")
+$source = $source.Replace("state.effectDuration = baseDuration * (0.88f + preset.tier * 0.045f);", "state.effectDuration = baseDuration * (0.88f + preset.tier * 0.045f) * difficultyDurationScale();")
+$source = $source.Replace("state.breakRemaining = randomFloat(state, 1.3f, 3.3f);", "state.breakRemaining = randomFloat(state, 1.3f, 3.3f) * difficultyBreakScale();")
+$requiredDifficulty = @("int chaosDifficulty()", "difficultyAllows(preset)", "difficultyDurationScale()", "difficultyBreakScale()")
+foreach ($needle in $requiredDifficulty) { if (-not $source.Contains($needle)) { throw "Difficulty feature missing: $needle" } }
+
 [System.IO.File]::WriteAllText($sourcePath, $source, [System.Text.UTF8Encoding]::new($false))
 Write-Host "Chaos Mod source restored, integrity checked, and safety patches applied."
