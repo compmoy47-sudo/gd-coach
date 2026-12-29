@@ -2,6 +2,10 @@
 
 Windows Geode mod for Geometry Dash 2.2091 / Geode 6.0.0.
 
+## Random selection
+
+Every enabled preset has the same probability of being selected, including Mayhem combinations and all five intensity tiers. Common, Uncommon, Rare, Epic and Cursed labels remain, but they no longer change drop rates. Consecutive repeats are possible, as with a true random draw.
+
 ## Effect library
 
 - **2,125 unique effect recipes**: 125 standalone effects plus 2,000 generated Mayhem combinations.
