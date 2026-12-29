@@ -5,9 +5,9 @@
   },
   "id": "compmoy47.chaos-mod",
   "name": "GD Chaos Mod",
-  "version": "v0.3.2",
+  "version": "v0.3.3",
   "developer": "compmoy47-sudo",
-  "description": "2,125 distinct chaos effect recipes with 2,000 multi-system Mayhem combos and safer input cleanup.",
+  "description": "2,125 distinct chaos effect recipes with safer player snapshots and transparent overlay cleanup.",
   "tags": [
     "gameplay",
     "offline",
