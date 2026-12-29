@@ -1,3 +1,7 @@
+## v0.3.3
+- Fixed the permanent black-screen bug: the overlay container is now a transparent `CCLayer`, not a full-screen black `CCLayerColor` whose opacity was raised during cleanup.
+- Preserved cascade opacity for child overlay effects.
+
 ## v0.3.2
 - Added player-pointer identity checks before applying or restoring cached player snapshots; stale snapshots are discarded safely when GD replaces a player object.
 - Synchronized the CMake project version with the Geode package version.
