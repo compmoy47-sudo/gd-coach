@@ -2,6 +2,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCDirector.hpp>
 #include <Geode/modify/CCParticleSystemQuad.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -334,10 +335,3 @@ $on_mod(Loaded) {
     );
 }
 
-$on_mod(Unloaded) {
-#ifdef GEODE_IS_WINDOWS
-    win::applyVsyncOverride(false);
-    win::applyTimerResolution(false);
-    win::applyGameScheduling(false);
-#endif
-}
