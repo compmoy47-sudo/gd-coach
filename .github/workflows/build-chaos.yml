@@ -69,6 +69,28 @@ jobs:
           $source = $source.Replace("snapshot.extraOffset = {};", "snapshot.extraOffset = cocos2d::CCPoint(0.f, 0.f);")
           $source = $source.Replace("snapshot.lastJitter = {x, y};", "snapshot.lastJitter = cocos2d::CCPoint(x, y);")
 
+          # Uniform selection: category and rarity weights are display metadata only.
+          $oldChooser = '(?s)    int choosePreset\(Runtime& state\) \{.*?\n    \}\n\n    void finishEffect'
+          $newChooser = @'
+    int choosePreset(Runtime& state) {
+        buildPresets(state);
+        std::vector<int> candidates;
+        candidates.reserve(state.presets.size());
+        for (int i = 0; i < static_cast<int>(state.presets.size()); ++i) {
+            auto const& preset = state.presets[static_cast<size_t>(i)];
+            if (categoryEnabled(preset.category)) candidates.push_back(i);
+        }
+        if (candidates.empty()) return -1;
+        return candidates[static_cast<size_t>(randomInt(state, 0, static_cast<int>(candidates.size()) - 1))];
+    }
+
+    void finishEffect
+'@
+          $source = [regex]::Replace($source, $oldChooser, $newChooser, 1)
+          if ($source.Contains("totalCategoryWeight") -or $source.Contains("int totalWeight = 0;")) { throw "Weighted effect selection is still present" }
+          if (-not $source.Contains("candidates[static_cast<size_t>(randomInt(state, 0, static_cast<int>(candidates.size()) - 1))]")) { throw "Uniform effect selection patch did not apply" }
+
+
           $source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayer* clutterLayer = nullptr;")
           $source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayer::create();")
 
