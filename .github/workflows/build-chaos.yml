@@ -1,5 +1,12 @@
 name: Build GD Chaos Mod
 
+permissions:
+  contents: read
+
+concurrency:
+  group: chaos-mod-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [chaos-mod]
@@ -17,6 +24,7 @@ jobs:
   build-windows:
     name: Windows Geode package
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
