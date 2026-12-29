@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [low-latency]
   workflow_dispatch:
+concurrency:
+  group: gd-low-latency-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Windows Geode build
