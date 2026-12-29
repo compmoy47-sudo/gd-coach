@@ -1,24 +1,26 @@
 name: Build GD Chaos Mod
 
+on:
+  push:
+    branches:
+      - chaos-mod
+    paths:
+      - 'chaos-mod/**'
+      - '.github/workflows/build-chaos.yml'
+  pull_request:
+    branches:
+      - chaos-mod
+    paths:
+      - 'chaos-mod/**'
+      - '.github/workflows/build-chaos.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 
 concurrency:
   group: chaos-mod-${{ github.ref }}
   cancel-in-progress: true
-
-on:
-  push:
-    branches: [chaos-mod]
-    paths:
-      - 'chaos-mod/**'
-      - '.github/workflows/build-chaos.yml'
-  pull_request:
-    branches: [chaos-mod]
-    paths:
-      - 'chaos-mod/**'
-      - '.github/workflows/build-chaos.yml'
-  workflow_dispatch:
 
 jobs:
   build-windows:
@@ -29,105 +31,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore compressed C++ source
+      - name: Restore and validate source
         shell: pwsh
-        run: |
-          $encoded = (Get-Content -Raw "chaos-mod/src/main.cpp.gz.b64").Trim()
-          $bytes = [Convert]::FromBase64String($encoded)
-          $inputStream = [System.IO.MemoryStream]::new($bytes)
-          $gzip = [System.IO.Compression.GzipStream]::new($inputStream, [System.IO.Compression.CompressionMode]::Decompress)
-          $output = [System.IO.File]::Create("chaos-mod/src/main.cpp")
-          try {
-            $gzip.CopyTo($output)
-          } finally {
-            $output.Dispose()
-            $gzip.Dispose()
-            $inputStream.Dispose()
-          }
-
-      - name: Verify C++ source integrity
-        shell: pwsh
-        run: |
-          $actual = (Get-FileHash "chaos-mod/src/main.cpp" -Algorithm SHA256).Hash.ToLowerInvariant()
-          $expected = "56b564b4ddfd3651e24c1576a52414afbea81227119b7833e8c7951468d54b56"
-          if ($actual -ne $expected) {
-            throw "Source integrity mismatch. Expected $expected but got $actual"
-          }
-          Write-Host "Verified v0.3.1 source SHA-256: $actual"
-
-      - name: Apply compile compatibility fixes
-        shell: pwsh
-        run: |
-          $source = Get-Content -Raw "chaos-mod/src/main.cpp"
-
-          $source = $source.Replace(
-            "gs.m_cameraOffset = {state.originalCameraOffset.x + x, state.originalCameraOffset.y + y};",
-            "gs.m_cameraOffset = cocos2d::CCPoint(state.originalCameraOffset.x + x, state.originalCameraOffset.y + y);"
-          )
-          $source = $source.Replace(
-            "gs.m_cameraOffsetTarget = {state.originalCameraOffsetTarget.x + x, state.originalCameraOffsetTarget.y + y};",
-            "gs.m_cameraOffsetTarget = cocos2d::CCPoint(state.originalCameraOffsetTarget.x + x, state.originalCameraOffsetTarget.y + y);"
-          )
-          $source = $source.Replace(
-            "if (play == this && !chaos::runtime().internalInput &&",
-            "if (play && static_cast<GJBaseGameLayer*>(play) == static_cast<GJBaseGameLayer*>(this) && !chaos::runtime().internalInput &&"
-          )
-
-          $source = $source.Replace("snapshot.lastJitter = {};", "snapshot.lastJitter = cocos2d::CCPoint(0.f, 0.f);")
-          $source = $source.Replace("snapshot.extraOffset = {};", "snapshot.extraOffset = cocos2d::CCPoint(0.f, 0.f);")
-          $source = $source.Replace("snapshot.lastJitter = {x, y};", "snapshot.lastJitter = cocos2d::CCPoint(x, y);")
-
-          # Uniform selection: category and rarity weights are display metadata only.
-          $oldChooser = '(?s)    int choosePreset\(Runtime& state\) \{.*?\n    \}\n\n    void finishEffect'
-          $newChooser = @'
-    int choosePreset(Runtime& state) {
-        buildPresets(state);
-        std::vector<int> candidates;
-        candidates.reserve(state.presets.size());
-        for (int i = 0; i < static_cast<int>(state.presets.size()); ++i) {
-            auto const& preset = state.presets[static_cast<size_t>(i)];
-            if (categoryEnabled(preset.category)) candidates.push_back(i);
-        }
-        if (candidates.empty()) return -1;
-        return candidates[static_cast<size_t>(randomInt(state, 0, static_cast<int>(candidates.size()) - 1))];
-    }
-
-    void finishEffect
-'@
-          $source = [regex]::Replace($source, $oldChooser, $newChooser, 1)
-          if ($source.Contains("totalCategoryWeight") -or $source.Contains("int totalWeight = 0;")) { throw "Weighted effect selection is still present" }
-          if (-not $source.Contains("candidates[static_cast<size_t>(randomInt(state, 0, static_cast<int>(candidates.size()) - 1))]")) { throw "Uniform effect selection patch did not apply" }
-
-
-          $source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayer* clutterLayer = nullptr;")
-          $source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayer::create();")
-
-          if ($source.Contains("if (play == this &&")) { throw "Pointer compatibility patch did not apply" }
-          if ($source.Contains("gs.m_cameraOffset = {")) { throw "Camera offset patch did not apply" }
-          if ($source.Contains("snapshot.lastJitter = {};") -or $source.Contains("snapshot.extraOffset = {};")) { throw "CCPoint initialization patch did not apply" }
-          if ($source.Contains("snapshot.lastJitter = {x, y};")) { throw "Jitter CCPoint patch did not apply" }
-          if ($source.Contains("cocos2d::CCLayerColor* clutterLayer")) { throw "Opaque clutter layer type is forbidden" }
-          if ($source.Contains("state.clutterLayer = cocos2d::CCLayerColor::create(")) { throw "Opaque clutter layer creation is forbidden" }
-          if (-not $source.Contains("state.clutterLayer = cocos2d::CCLayer::create();")) { throw "Transparent clutter layer creation did not apply" }
-
-          [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
-
-      - name: Apply player snapshot safety patch
-        shell: pwsh
-        run: |
-          $source = Get-Content -Raw "chaos-mod/src/main.cpp"
-          $oldRestore = "    void restorePlayer(PlayerSnapshot& snapshot) {`n        if (!snapshot.valid || !snapshot.player) return;`n"
-          $newRestore = "    bool isCurrentPlayer(PlayLayer* play, PlayerSnapshot const& snapshot) {`n        return play && snapshot.valid && snapshot.player &&`n            (play->m_player1 == snapshot.player || play->m_player2 == snapshot.player);`n    }`n`n    void restorePlayer(PlayerSnapshot& snapshot, PlayLayer* play) {`n        // PlayerObject instances can be replaced during dual-mode transitions or resets.`n        // Compare pointer identity before dereferencing a cached snapshot pointer.`n        if (!isCurrentPlayer(play, snapshot)) {`n            snapshot = {};`n            return;`n        }`n"
-          if (-not $source.Contains($oldRestore)) { throw "Player restore patch anchor missing" }
-          $source = $source.Replace($oldRestore, $newRestore)
-          $source = $source.Replace("        restorePlayer(state.players[0]);`n        restorePlayer(state.players[1]);", "        restorePlayer(state.players[0], play);`n        restorePlayer(state.players[1], play);")
-          $source = $source.Replace("            if (!snapshot.valid || !p || p->m_isDead) return;", "            if (!isCurrentPlayer(play, snapshot) || !p || p->m_isDead) return;")
-          $source = $source.Replace("    void applyComboPlayer(Runtime& state, Preset const& preset, ComboRecipe const& recipe) {", "    void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe) {")
-          $source = $source.Replace("        applyComboPlayer(state, preset, recipe);", "        applyComboPlayer(play, state, preset, recipe);")
-          if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) { throw "Player snapshot helper missing after patch" }
-          if (-not $source.Contains("restorePlayer(state.players[0], play)")) { throw "Player restore call patch missing" }
-          if (-not $source.Contains("applyComboPlayer(play, state, preset, recipe)")) { throw "Combo player patch missing" }
-          [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
+        run: pwsh -NoProfile -File chaos-mod/ci/prepare-source.ps1
 
       - name: Upload restored source for audit
         uses: actions/upload-artifact@v4
