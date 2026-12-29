@@ -18,7 +18,6 @@ Examples include gear-shift speed + orbit camera + mirror player + echo input + 
 ## Reliability work
 
 - Validates cached player-object pointers against the current PlayLayer players before reading or restoring them, discarding stale snapshots if Geometry Dash replaces a player object.
-
 - Tracks injected held inputs per player and button; releases every injected hold when an event ends, Chaos is disabled, the level resets, or the level exits.
 - Keeps delayed input events ordered and caps the pending queue.
 - When the queue is full, drops a synthetic press before a release; if no press can be removed, schedules a forced release on the next game tick.
