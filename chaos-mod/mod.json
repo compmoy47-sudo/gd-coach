@@ -5,9 +5,9 @@
   },
   "id": "compmoy47.chaos-mod",
   "name": "GD Chaos Mod",
-  "version": "v0.3.3",
+  "version": "v0.3.4",
   "developer": "compmoy47-sudo",
-  "description": "2,125 distinct chaos effect recipes with safer player snapshots and transparent overlay cleanup.",
+  "description": "2,125 chaos effect recipes with uniform selection and preserved rarity labels.",
   "tags": [
     "gameplay",
     "offline",
