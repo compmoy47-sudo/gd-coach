@@ -13,3 +13,6 @@ Lightweight Geode 6 mod for Geometry Dash 2.2091 (Windows).
 A Geode mod cannot directly measure physical mouse-switch-to-photon latency. That requires external hardware or a high-speed camera. Input callback intervals are not the same as input latency. This mod does not change physics, game speed, polling rate, VSync, or display settings; guessed changes can make things worse.
 
 GitHub Actions builds an installable .geode artifact.
+
+
+Build target: `low-latency` branch. Install the generated artifact from the Actions run named `Build GD Low Latency`.
