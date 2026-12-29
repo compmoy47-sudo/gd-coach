@@ -63,6 +63,7 @@ $source = [regex]::Replace($source, $oldCallsPattern, $newCalls, 1)
 $source = [regex]::Replace($source, 'if\s*\(!snapshot\.valid\s*\|\|\s*!p\s*\|\|\s*p->m_isDead\)\s*return;', 'if (!isCurrentPlayer(play, snapshot) || !p || p->m_isDead) return;', 1)
 $source = [regex]::Replace($source, 'void applyComboPlayer\(Runtime& state, Preset const& preset, ComboRecipe const& recipe\)', 'void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe)', 1)
 $source = [regex]::Replace($source, 'applyComboPlayer\(state, preset, recipe\);', 'applyComboPlayer(play, state, preset, recipe);', 1)
+}
 $required = @("bool isCurrentPlayer(PlayLayer* play", "restorePlayer(state.players[0], play)", "applyComboPlayer(play, state, preset, recipe)", "state.clutterLayer = cocos2d::CCLayer::create();")
 foreach ($needle in $required) { if (-not $source.Contains($needle)) { throw "Required safety patch missing: $needle" } }
 $forbidden = @("if (play == this &&", "gs.m_cameraOffset = {", "snapshot.lastJitter = {};", "snapshot.extraOffset = {};", "snapshot.lastJitter = {x, y};", "cocos2d::CCLayerColor* clutterLayer", "state.clutterLayer = cocos2d::CCLayerColor::create(")
