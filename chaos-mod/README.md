@@ -1,4 +1,4 @@
-# GD Chaos Mod v0.3.2
+# GD Chaos Mod v0.3.3
 
 Windows Geode mod for Geometry Dash 2.2091 / Geode 6.0.0.
 
@@ -16,6 +16,8 @@ Each Mayhem event runs five things at once: a speed pattern, a camera pattern, a
 Examples include gear-shift speed + orbit camera + mirror player + echo input + matrix grid, or heartbeat speed + recoil camera + chroma player + delayed input + hazard frame.
 
 ## Reliability work
+
+- Uses a transparent `CCLayer` as the overlay container; cleanup opacity no longer turns an empty full-screen layer into an opaque black rectangle.
 
 - Validates cached player-object pointers against the current PlayLayer players before reading or restoring them, discarding stale snapshots if Geometry Dash replaces a player object.
 - Tracks injected held inputs per player and button; releases every injected hold when an event ends, Chaos is disabled, the level resets, or the level exits.
