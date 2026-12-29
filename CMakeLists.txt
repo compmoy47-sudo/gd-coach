@@ -17,5 +17,5 @@ setup_geode_mod(${PROJECT_NAME})
 
 if (WIN32)
     # OpenGL queue drain / WGL swap interval, Windows timer resolution, MMCSS Games task.
-    target_link_libraries(${PROJECT_NAME} PRIVATE opengl32 winmm avrt)
+    target_link_libraries(${PROJECT_NAME} opengl32 winmm avrt)
 endif()
