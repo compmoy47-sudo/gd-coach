@@ -5,9 +5,9 @@
   },
   "id": "compmoy47.low-latency",
   "name": "GD Low Latency",
-  "version": "v1.1.0",
+  "version": "v1.2.0",
   "developer": "compmoy47-sudo",
-  "description": "Windows-focused Geometry Dash latency reduction: GPU queue control, VSync override, MMCSS scheduling, timer resolution and lightweight diagnostics.",
+  "description": "Windows-focused Geometry Dash latency reduction with configurable VSync, GPU queue control, MMCSS scheduling and lightweight optional diagnostics.",
   "tags": [
     "utility",
     "performance",
@@ -20,11 +20,12 @@
     "latency-profile": {
       "type": "string",
       "name": "Latency profile",
-      "description": "Lowest Latency disables VSync and drains the GPU queue after each frame. This can lower input-to-screen delay but can reduce FPS on a weak GPU. Balanced keeps VSync and the GPU queue unchanged. Performance adds Windows game scheduling and timer tuning without forcing a GPU wait.",
+      "description": "VSync Off disables synchronization only. Lowest Latency also drains the GPU queue after each frame; this can reduce input-to-screen delay but can lower FPS, especially on a weak GPU. Balanced leaves VSync and the GPU queue unchanged. Performance adds Windows game-thread scheduling without changing VSync or forcing a GPU wait.",
       "default": "Lowest Latency",
       "one-of": [
         "Off",
         "Balanced",
+        "VSync Off",
         "Lowest Latency",
         "Performance"
       ]
@@ -39,25 +40,25 @@
       "type": "bool",
       "name": "Measure input-to-draw delay",
       "description": "Measure time from the game's registered input callback to the next frame's draw start. This is game-side timing, not physical mouse-to-screen latency.",
-      "default": true
+      "default": false
     },
     "frame-monitor": {
       "type": "bool",
       "name": "Measure frame pacing",
       "description": "Track frame interval average, p95 and worst frame using a fixed-size buffer.",
-      "default": true
+      "default": false
     },
     "log-report": {
       "type": "bool",
       "name": "Write diagnostics to Geode log",
       "description": "Print compact statistics every 5 seconds. Disable this for the absolute smallest mod overhead.",
-      "default": true
+      "default": false
     },
     "warn-spikes": {
       "type": "bool",
       "name": "Warn about frame spikes",
       "description": "Log frame intervals above 25 ms, throttled to one warning per second.",
-      "default": true
+      "default": false
     },
     "timer-resolution": {
       "type": "bool",

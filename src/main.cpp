@@ -22,15 +22,15 @@ using namespace geode::prelude;
 namespace {
 using Clock = std::chrono::steady_clock;
 
-enum class Profile : std::uint8_t { Off, Balanced, LowestLatency, Performance };
+enum class Profile : std::uint8_t { Off, Balanced, VSyncOff, LowestLatency, Performance };
 
 struct Settings {
     Profile profile = Profile::LowestLatency;
     bool reduceParticles = false;
-    bool inputMonitor = true;
-    bool frameMonitor = true;
-    bool logReport = true;
-    bool warnSpikes = true;
+    bool inputMonitor = false;
+    bool frameMonitor = false;
+    bool logReport = false;
+    bool warnSpikes = false;
     bool timerResolution = false;
 };
 
@@ -91,6 +91,7 @@ Runtime g;
 Profile parseProfile(std::string const& value) {
     if (value == "Off") return Profile::Off;
     if (value == "Balanced") return Profile::Balanced;
+    if (value == "VSync Off") return Profile::VSyncOff;
     if (value == "Performance") return Profile::Performance;
     return Profile::LowestLatency;
 }
@@ -115,8 +116,14 @@ bool lowestLatencyProfile() {
     return g.settings.profile == Profile::LowestLatency;
 }
 
+bool vsyncOffProfile() {
+    return g.settings.profile == Profile::VSyncOff ||
+           g.settings.profile == Profile::LowestLatency;
+}
+
 bool systemTuningEnabled() {
-    return g.settings.profile == Profile::LowestLatency ||
+    return g.settings.profile == Profile::VSyncOff ||
+           g.settings.profile == Profile::LowestLatency ||
            g.settings.profile == Profile::Performance;
 }
 
@@ -156,8 +163,8 @@ void recordFrameStart(Clock::time_point now) {
 }
 
 void reportIfDue() {
-    auto now = Clock::now();
     if (!g.settings.logReport) return;
+    auto now = Clock::now();
     if (g.lastReport.time_since_epoch().count() != 0 &&
         std::chrono::duration<double>(now - g.lastReport).count() < 5.0) return;
     g.lastReport = now;
@@ -200,8 +207,17 @@ namespace win {
     void resolveSwapFunctions() {
         if (swapFunctionsResolved || !hasCurrentGLContext()) return;
         swapFunctionsResolved = true;
-        setSwapInterval = reinterpret_cast<SwapIntervalFn>(wglGetProcAddress("wglSwapIntervalEXT"));
-        getSwapInterval = reinterpret_cast<GetSwapIntervalFn>(wglGetProcAddress("wglGetSwapIntervalEXT"));
+        auto setProc = wglGetProcAddress("wglSwapIntervalEXT");
+        auto getProc = wglGetProcAddress("wglGetSwapIntervalEXT");
+        auto validProc = [](PROC proc) {
+            return proc != nullptr &&
+                   proc != reinterpret_cast<PROC>(1) &&
+                   proc != reinterpret_cast<PROC>(2) &&
+                   proc != reinterpret_cast<PROC>(3) &&
+                   proc != reinterpret_cast<PROC>(-1);
+        };
+        if (validProc(setProc)) setSwapInterval = reinterpret_cast<SwapIntervalFn>(setProc);
+        if (validProc(getProc)) getSwapInterval = reinterpret_cast<GetSwapIntervalFn>(getProc);
         if ((!setSwapInterval || !getSwapInterval) && !swapControlUnavailableLogged) {
             swapControlUnavailableLogged = true;
             log::warn("[GD Low Latency] WGL_EXT_swap_control is unavailable; VSync cannot be changed by this mod.");
@@ -209,6 +225,7 @@ namespace win {
     }
 
     void applyVsyncOverride(bool disableVsync) {
+        if (disableVsync == vsyncOverrideActive) return;
         if (!hasCurrentGLContext()) return;
         resolveSwapFunctions();
         if (!setSwapInterval || !getSwapInterval) return;
@@ -283,7 +300,9 @@ namespace win {
     }
 
     void drainGpuQueue() {
-        if (!lowestLatencyProfile() || !hasCurrentGLContext()) return;
+        // Do not add a blocking wait unless VSync was actually disabled.
+        // Otherwise glFinish can only add cost while the swap still waits for refresh.
+        if (!lowestLatencyProfile() || !vsyncOverrideActive || !hasCurrentGLContext()) return;
         auto start = Clock::now();
         glFinish();
         double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
@@ -301,10 +320,11 @@ class $modify(LowLatencyDirector, CCDirector) {
         refreshSettings();
 #ifdef GEODE_IS_WINDOWS
         win::applySystemTuning();
-        win::applyVsyncOverride(lowestLatencyProfile());
+        win::applyVsyncOverride(vsyncOffProfile());
 #endif
-        auto now = Clock::now();
-        recordFrameStart(now);
+        if (g.settings.frameMonitor || (g.settings.inputMonitor && g.inputPending)) {
+            recordFrameStart(Clock::now());
+        }
 
         CCDirector::drawScene();
 
@@ -332,7 +352,7 @@ class $modify(LowLatencyParticles, CCParticleSystemQuad) {
 $on_mod(Loaded) {
     refreshSettings();
     log::info(
-        "GD Low Latency v1.1.0 loaded. Profile: {}. No game physics or input timing is modified.",
+        "GD Low Latency v1.2.0 loaded. Profile: {}. No game physics or input timing is modified.",
         static_cast<int>(g.settings.profile)
     );
 }
