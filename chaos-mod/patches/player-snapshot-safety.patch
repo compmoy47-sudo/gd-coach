@@ -55,6 +55,7 @@
              pos.x -= snapshot.extraOffset.x;
              pos.y -= snapshot.extraOffset.y;
 @@ -1367,7 +1377,7 @@
+     void applyComboEffect(PlayLayer* play, Runtime& state, Preset const& preset) {
          auto recipe = comboRecipe(preset.comboIndex);
          applyComboSpeed(play, state, preset, recipe);
          applyComboCamera(play, state, preset, recipe);
