@@ -22,7 +22,7 @@ using namespace geode::prelude;
 namespace {
 using Clock = std::chrono::steady_clock;
 
-enum class Profile : std::uint8_t { Off, Balanced, VSyncOff, LowestLatency, Performance };
+enum class Profile : std::uint8_t { Off, Balanced, VSyncOff, LowestLatency };
 
 struct Settings {
     Profile profile = Profile::LowestLatency;
@@ -92,7 +92,6 @@ Profile parseProfile(std::string const& value) {
     if (value == "Off") return Profile::Off;
     if (value == "Balanced") return Profile::Balanced;
     if (value == "VSync Off") return Profile::VSyncOff;
-    if (value == "Performance") return Profile::Performance;
     return Profile::LowestLatency;
 }
 
@@ -122,9 +121,9 @@ bool vsyncOffProfile() {
 }
 
 bool systemTuningEnabled() {
-    return g.settings.profile == Profile::VSyncOff ||
-           g.settings.profile == Profile::LowestLatency ||
-           g.settings.profile == Profile::Performance;
+    return g.settings.profile == Profile::Balanced ||
+           g.settings.profile == Profile::VSyncOff ||
+           g.settings.profile == Profile::LowestLatency;
 }
 
 void noteInput() {
@@ -233,8 +232,17 @@ namespace win {
         if (disableVsync && !vsyncOverrideActive) {
             originalSwapInterval = getSwapInterval();
             if (setSwapInterval(0)) {
-                vsyncOverrideActive = true;
-                log::info("[GD Low Latency] VSync disabled for the current OpenGL context (previous interval {}).", originalSwapInterval);
+                int const appliedInterval = getSwapInterval();
+                if (appliedInterval == 0) {
+                    vsyncOverrideActive = true;
+                    log::info("[GD Low Latency] VSync disabled for the current OpenGL context (previous interval {}).", originalSwapInterval);
+                }
+                else {
+                    // A driver profile can override the requested interval. Restore the
+                    // previous value and do not call glFinish unless VSync is confirmed off.
+                    setSwapInterval(originalSwapInterval);
+                    log::warn("[GD Low Latency] Driver reports swap interval {} after the VSync-off request; GPU queue drain is disabled.", appliedInterval);
+                }
             }
             else {
                 log::warn("[GD Low Latency] Windows driver rejected the VSync override.");
@@ -352,7 +360,7 @@ class $modify(LowLatencyParticles, CCParticleSystemQuad) {
 $on_mod(Loaded) {
     refreshSettings();
     log::info(
-        "GD Low Latency v1.2.0 loaded. Profile: {}. No game physics or input timing is modified.",
+        "GD Low Latency v1.2.1 loaded. Profile: {}. No game physics or input timing is modified.",
         static_cast<int>(g.settings.profile)
     );
 }

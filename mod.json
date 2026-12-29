@@ -5,7 +5,7 @@
   },
   "id": "compmoy47.low-latency",
   "name": "GD Low Latency",
-  "version": "v1.2.0",
+  "version": "v1.2.1",
   "developer": "compmoy47-sudo",
   "description": "Windows-focused Geometry Dash latency reduction with configurable VSync, GPU queue control, MMCSS scheduling and lightweight optional diagnostics.",
   "tags": [
@@ -20,14 +20,13 @@
     "latency-profile": {
       "type": "string",
       "name": "Latency profile",
-      "description": "VSync Off disables synchronization only. Lowest Latency also drains the GPU queue after each frame; this can reduce input-to-screen delay but can lower FPS, especially on a weak GPU. Balanced leaves VSync and the GPU queue unchanged. Performance adds Windows game-thread scheduling without changing VSync or forcing a GPU wait.",
+      "description": "Balanced registers the game thread with Windows Games scheduling while keeping VSync and the GPU queue unchanged. VSync Off adds unsynchronized presentation but does not force the GPU to finish each frame. Lowest Latency also drains the GPU queue after each frame; this can reduce input-to-screen delay but can lower FPS, especially on a weak GPU.",
       "default": "Lowest Latency",
       "one-of": [
         "Off",
         "Balanced",
         "VSync Off",
-        "Lowest Latency",
-        "Performance"
+        "Lowest Latency"
       ]
     },
     "reduce-particles": {
