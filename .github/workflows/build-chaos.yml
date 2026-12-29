@@ -69,19 +69,16 @@ jobs:
           $source = $source.Replace("snapshot.extraOffset = {};", "snapshot.extraOffset = cocos2d::CCPoint(0.f, 0.f);")
           $source = $source.Replace("snapshot.lastJitter = {x, y};", "snapshot.lastJitter = cocos2d::CCPoint(x, y);")
 
-          $oldLayerCreate = "state.clutterLayer = cocos2d::CCLayer::create();" + [char]10 + "        state.visualRoot->addChild(state.clutterLayer, 1);"
-          $newLayerCreate = "state.clutterLayer = cocos2d::CCLayer::create();" + [char]10 +
-            "        if (state.clutterLayer) {" + [char]10 +
-            "            state.clutterLayer->setCascadeOpacityEnabled(true);" + [char]10 +
-            "            state.visualRoot->addChild(state.clutterLayer, 1);" + [char]10 +
-            "        }"
-          $source = $source.Replace($oldLayerCreate, $newLayerCreate)
+          $source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayer* clutterLayer = nullptr;")
+          $source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayer::create();")
 
           if ($source.Contains("if (play == this &&")) { throw "Pointer compatibility patch did not apply" }
           if ($source.Contains("gs.m_cameraOffset = {")) { throw "Camera offset patch did not apply" }
           if ($source.Contains("snapshot.lastJitter = {};") -or $source.Contains("snapshot.extraOffset = {};")) { throw "CCPoint initialization patch did not apply" }
           if ($source.Contains("snapshot.lastJitter = {x, y};")) { throw "Jitter CCPoint patch did not apply" }
+          if ($source.Contains("cocos2d::CCLayerColor* clutterLayer")) { throw "Opaque clutter layer type is forbidden" }
           if ($source.Contains("state.clutterLayer = cocos2d::CCLayerColor::create(")) { throw "Opaque clutter layer creation is forbidden" }
+          if (-not $source.Contains("state.clutterLayer = cocos2d::CCLayer::create();")) { throw "Transparent clutter layer creation did not apply" }
           if (-not $source.Contains("state.clutterLayer->setCascadeOpacityEnabled(true);")) { throw "Transparent clutter layer cascade patch did not apply" }
 
           [System.IO.File]::WriteAllText("chaos-mod/src/main.cpp", $source, [System.Text.UTF8Encoding]::new($false))
