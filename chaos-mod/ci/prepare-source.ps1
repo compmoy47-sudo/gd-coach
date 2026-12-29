@@ -36,8 +36,8 @@ $newChooser = @'
 $source = [regex]::Replace($source, $oldChooser, $newChooser, 1)
 if ($source.Contains("totalCategoryWeight") -or $source.Contains("int totalWeight = 0;")) { throw "Weighted effect selection remains" }
 if (-not $source.Contains("candidates[static_cast<size_t>(randomInt(state, 0, static_cast<int>(candidates.size()) - 1))]")) { throw "Uniform selector patch failed" }
-$source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayer* clutterLayer = nullptr;")
-$source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayer::create();")
+$source = $source.Replace("cocos2d::CCLayerColor* clutterLayer = nullptr;", "cocos2d::CCLayerRGBA* clutterLayer = nullptr;")
+$source = $source.Replace("state.clutterLayer = cocos2d::CCLayerColor::create(ccc4(0, 0, 0, 0), win.width, win.height);", "state.clutterLayer = cocos2d::CCLayerRGBA::create();")
 if (-not $source.Contains("bool isCurrentPlayer(PlayLayer* play")) {
 $restorePattern = '(?s)void restorePlayer\(PlayerSnapshot& snapshot\)\s*\{\s*if\s*\(!snapshot\.valid\s*\|\|\s*!snapshot\.player\)\s*return;\s*'
 $newRestore = @'
@@ -64,9 +64,9 @@ $source = [regex]::Replace($source, 'if\s*\(!snapshot\.valid\s*\|\|\s*!p\s*\|\|\
 $source = [regex]::Replace($source, 'void applyComboPlayer\(Runtime& state, Preset const& preset, ComboRecipe const& recipe\)', 'void applyComboPlayer(PlayLayer* play, Runtime& state, Preset const& preset, ComboRecipe const& recipe)', 1)
 $source = [regex]::Replace($source, 'applyComboPlayer\(state, preset, recipe\);', 'applyComboPlayer(play, state, preset, recipe);', 1)
 }
-$required = @("bool isCurrentPlayer(PlayLayer* play", "restorePlayer(state.players[0], play)", "applyComboPlayer(play, state, preset, recipe)", "state.clutterLayer = cocos2d::CCLayer::create();")
+$required = @("bool isCurrentPlayer(PlayLayer* play", "restorePlayer(state.players[0], play)", "applyComboPlayer(play, state, preset, recipe)", "state.clutterLayer = cocos2d::CCLayerRGBA::create();")
 foreach ($needle in $required) { if (-not $source.Contains($needle)) { throw "Required safety patch missing: $needle" } }
-$forbidden = @("if (play == this &&", "gs.m_cameraOffset = {", "snapshot.lastJitter = {};", "snapshot.extraOffset = {};", "snapshot.lastJitter = {x, y};", "cocos2d::CCLayerColor* clutterLayer", "state.clutterLayer = cocos2d::CCLayerColor::create(")
+$forbidden = @("if (play == this &&", "gs.m_cameraOffset = {", "snapshot.lastJitter = {};", "snapshot.extraOffset = {};", "snapshot.lastJitter = {x, y};", "cocos2d::CCLayerColor* clutterLayer", "cocos2d::CCLayer* clutterLayer", "state.clutterLayer = cocos2d::CCLayer::create()", "state.clutterLayer = cocos2d::CCLayerColor::create(")
 foreach ($needle in $forbidden) { if ($source.Contains($needle)) { throw "Forbidden unpatched code remains: $needle" } }
 [System.IO.File]::WriteAllText($sourcePath, $source, [System.Text.UTF8Encoding]::new($false))
 Write-Host "Chaos Mod source restored, integrity checked, and safety patches applied."
