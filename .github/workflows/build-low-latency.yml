@@ -1,0 +1,28 @@
+name: Build GD Low Latency
+on:
+  push:
+    branches: [low-latency]
+  pull_request:
+    branches: [low-latency]
+  workflow_dispatch:
+jobs:
+  build:
+    name: Windows Geode build
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build Geode mod
+        uses: geode-sdk/build-geode-mod@main
+      - name: Collect installable package
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem -Path . -Filter *.geode -Recurse | Select-Object -First 1
+          if (-not $package) { throw "Build completed but no .geode package was found." }
+          Copy-Item $package.FullName "$env:GITHUB_WORKSPACE/GD-Low-Latency.geode" -Force
+      - name: Upload installable Geode file
+        uses: actions/upload-artifact@v4
+        with:
+          name: GD-Low-Latency-geode
+          path: GD-Low-Latency.geode
+          if-no-files-found: error
